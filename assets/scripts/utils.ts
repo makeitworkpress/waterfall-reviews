@@ -106,7 +106,7 @@ function applyRangeValue(input: HTMLInputElement): void {
     const valueElement = next(input, '.wfr-range-value');
 
     if (valueElement) {
-        valueElement.innerHTML = value;
+        valueElement.textContent = value;
     }
 }
 

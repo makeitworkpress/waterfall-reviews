@@ -10,10 +10,54 @@ defined( 'ABSPATH' ) or die( 'Go eat veggies!' );
 class Prices extends Component {
 
     /**
+     * The block settings
+     * @access public
+     */
+    public static $block = [
+        'title'         => 'Review Prices',
+        'description'   => 'Displays the prices of a review, with optional buttons to the suppliers.',
+        'icon'          => 'money-alt',
+        'keywords'      => ['price', 'prices', 'offer', 'affiliate', 'review']
+    ];
+
+    /**
+     * The attributes for blocks and widgets
+     *
+     * @return array
+     */
+    public static function get_atts() {
+        return [
+            'id'            => ['type' => 'integer', 'default' => 0, 'min' => 0],     // The review, defaults to the current post
+            'best'          => ['type' => 'boolean', 'default' => false],             // Shows the best price on top
+            'button'        => ['type' => 'boolean', 'default' => true],              // Shows buttons to suppliers
+            'button_label'  => ['type' => 'string', 'default' => ''],                 // Defaults to the customizer setting
+            'names'         => ['type' => 'boolean', 'default' => true],              // Shows supplier names
+            'single'        => ['type' => 'boolean', 'default' => false],             // Only shows the best price
+            'schema'        => ['type' => 'boolean', 'default' => false]              // Off by default, as the review template already adds schema
+        ];
+    }
+
+    /**
+     * Converts the attributes into parameters
+     *
+     * @param array $attributes The sanitized attributes
+     * @return array
+     */
+    protected static function attributes_to_params( $attributes ) {
+
+        if( $attributes['button_label'] === '' ) {
+            unset($attributes['button_label']);
+        }
+
+        return $attributes;
+
+    }
+
+    /**
      * Set up our component for displaying prices
      */
     protected function initialize() {
-        
+
         // Our default parameters
         $this->params   = wp_parse_args( $this->params, [
             'best'          => false,   // Examines the best price and set this on top
@@ -28,12 +72,11 @@ class Prices extends Component {
 
         // Define our post id
         if( ! $this->params['id'] ) {
-            global $post;
-            $this->params['id'] = is_numeric($post) ? $post : $post->ID;
-        }        
+            $this->params['id'] = $this->current_post_id();
+        }
 
-        $this->props        = ['prices' => []];
-        $this->template     = 'prices';      
+        $this->props        = ['prices' => [], 'schema' => false];
+        $this->template     = 'prices';
 
     }
 
@@ -42,13 +85,27 @@ class Prices extends Component {
      */
     protected function query() {
 
-        $best           = false; // If we have a manual best price, this is set to true.
+        if( ! $this->params['id'] ) {
+            return;
+        }
+
+        $best           = false; // If we have a manual best price, this is set to the price.
         $currency       = get_post_meta( $this->params['id'], 'price_currency', true );
+        $currency       = $currency ? $currency : $this->params['currency'];
         $prefix         = get_post_meta( $this->params['id'], 'price_prefix', true );
         $prices         = get_post_meta( $this->params['id'], 'prices', true );
         $unit           = get_post_meta( $this->params['id'], 'price_unit', true );
 
         // If we don't have prices, there is nothing to show
+        if( ! $prices || ! is_array($prices) ) {
+            return;
+        }
+
+        // Only prices with a value are displayed
+        $prices = array_values( array_filter( $prices, function($price) {
+            return is_array($price) && isset($price['price']) && $price['price'] !== '';
+        } ) );
+
         if( ! $prices ) {
             return;
         }
@@ -69,70 +126,68 @@ class Prices extends Component {
 
             // Sort our prices if we don't have a manual best price, else add it to the first place of the array
             if( ! $best ) {
-                usort( $prices, function($a, $b) { return strnatcmp($a['price'], $b['price']); } );
-            } else { 
+                usort( $prices, function($a, $b) { return floatval($a['price']) <=> floatval($b['price']); } );
+            } else {
                 array_unshift( $prices, $best );
             }
 
+            // We only display the best price
+            $prices = [$prices[0]];
+
         }
 
-        // If we show multiple prices     
         foreach( $prices as $key => $price ) {
 
-            if( ! $price['price'] ) {
-                continue;
-            }
+            $this->props['prices'][$key] = [
+                'button'    => '',
+                'class'     => 'wfr-regular-price',
+                'currency'  => $currency,
+                'name'      => $this->params['names'] && isset($price['name']) && $price['name'] ? $price['name'] : '',
+                'prefix'    => $prefix,
+                'unit'      => $unit,
+                'value'     => $price['price']
+            ];
 
-            $this->props['prices'][$key]['button']          = ''; 
-            $this->props['prices'][$key]['class']           = 'wfr-regular-price';
-            $this->props['prices'][$key]['name']            = '';
-
-            // Our prices
-            $this->props['prices'][$key]['currency']    = $currency ? $currency : $this->params['currency'];
-            $this->props['prices'][$key]['prefix']      = $prefix;
-            $this->props['prices'][$key]['unit']        = $unit;
-            $this->props['prices'][$key]['value']       = $price['price'];
-
-            // Names of supplier
-            if( $this->params['names'] && $price['name'] ) {
-                $this->props['prices'][$key]['name'] = $price['name'];
-            }
-
-            if( $this->params['button'] && $price['url'] ) {
+            if( $this->params['button'] && isset($price['url']) && $price['url'] ) {
                 $this->props['prices'][$key]['button'] = WP_Components\Build::atom(
-                    'button', 
+                    'button',
                     [
-                        'attributes'    => ['class' => 'wfr-price-button', 'href' => $price['url'], 'itemprop' => $this->params['schema'] ? 'url' : '', 'rel' => 'nofollow', 'target' => '_blank'], 
-                        'background'    => 'default', 
-                        'label'         => isset($price['button']) && $price['button'] ? $price['button'] : $this->params['button_label'],
+                        'attributes'    => [
+                            'class'     => 'wfr-price-button',
+                            'href'      => esc_url($price['url']),
+                            'itemprop'  => $this->params['schema'] ? 'url' : '',
+                            'rel'       => 'nofollow sponsored noopener',
+                            'target'    => '_blank'
+                        ],
+                        'background'    => 'default',
+                        'label'         => isset($price['button']) && $price['button'] ? $price['button'] : $this->params['button_label'], // Sanitized by the button atom
                         'size'          => 'small'
                     ],
                     false
                 );
             }
 
-            // Break the loop if we have single prices, after the first array
-            if( $this->params['single'] && $key == 0 ) {
-                break;
+        }
+
+        // Shows our best price as a seperate price on top
+        if( $this->params['best'] ) {
+
+            $best_price = get_post_meta( $this->params['id'], 'price', true );
+
+            if( $best_price !== '' && $best_price !== false ) {
+                array_unshift( $this->props['prices'], [
+                    'button'   => '',
+                    'class'    => 'wfr-best-price',
+                    'currency' => $currency,
+                    'name'     => '',
+                    'prefix'   => $prefix,
+                    'unit'     => $unit,
+                    'value'    => $best_price
+                ] );
             }
 
         }
 
-        // Shows our best price as a seperate price on top or just show the best price
-        if( $this->params['best'] ) {
-
-            array_unshift( $this->props['prices'], [
-                'button'   => false,
-                'class'    => 'wfr-best-price',
-                'currency' => $currency ? $currency : $this->params['currency'],
-                'name'     => '',
-                'prefix'   => $prefix,
-                'unit'     => $unit,
-                'value'    => get_post_meta( $this->params['id'], 'price', true )             
-            ] );
-
-        } 
-    
     }
 
 }

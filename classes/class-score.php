@@ -18,84 +18,146 @@ class Score extends Base {
         $this->actions = [
             ['comment_post', 'save_comment', 20, 2],
             ['transition_comment_status', 'process_comment_rating', 10, 3],
-            ['save_post', 'score', 20, 1]
+            ['save_post', 'snapshot_rating', 5, 1], // Before the custom fields are saved
+            ['save_post', 'score', 20, 1] // After the custom fields are saved (priority 10). Note that save_post_{type} runs before save_post.
         ];
+
+    }
+
+    /**
+     * The overall ratings of reviews before they are saved, keyed by post id
+     * @access private
+     */
+    private $previous_ratings = [];
+
+    /**
+     * Returns an option with a fallback
+     *
+     * @param string $key       The option key
+     * @param mixed  $default   The default value
+     * @return mixed
+     */
+    private function option( $key, $default = false ) {
+        return is_array($this->options) && isset($this->options[$key]) ? $this->options[$key] : $default;
+    }
+
+    /**
+     * Returns the rating criteria as key => criteria
+     *
+     * @return array
+     */
+    private function criteria() {
+
+        $criteria = [];
+
+        foreach( (array) $this->option('rating_criteria', []) as $item ) {
+
+            if( ! isset($item['name']) || ! $item['name'] ) {
+                continue;
+            }
+
+            $criteria[wfr_get_item_key($item)] = $item;
+
+        }
+
+        return $criteria;
+
+    }
+
+    /**
+     * Returns the maximum rating
+     *
+     * @return float
+     */
+    private function maximum() {
+        $maximum = floatval( $this->option('rating_maximum', 5) );
+        return $maximum > 0 ? $maximum : 5;
+    }
+
+    /**
+     * Returns a rating from the comment form, limited between 0 and the maximum rating
+     *
+     * @param string $key The key of the field
+     * @return int|false The rating, or false if not given
+     */
+    private function posted_rating( $key ) {
+
+        if( ! isset($_POST[$key]) || ! is_numeric($_POST[$key]) ) {
+            return false;
+        }
+
+        return max( 0, min( intval($_POST[$key]), intval($this->maximum()) ) );
 
     }
 
     /**
      * Saves our new comment data
      *
-     * @param int $id The comment id that is saved
+     * @param int           $id         The comment id that is saved
+     * @param int|string    $approved   The approval status of the comment
      */
     public function save_comment( $id, $approved ) {
 
         // Ratings should be enabled
-        if( ! isset($this->options['rating_visitors']) || ! $this->options['rating_visitors'] ) {
+        if( ! $this->option('rating_visitors') ) {
             return;
-        }  
-        
+        }
+
+        // Only comments on reviews can have a rating
+        $comment = get_comment($id);
+
+        if( ! $comment || get_post_type($comment->comment_post_ID) !== 'reviews' ) {
+            return;
+        }
+
         // Visitors may disable ratings within the form
         if( isset($_POST['wfr_reply']) && $_POST['wfr_reply'] ) {
             add_comment_meta( $id, 'rating_not_counted', true );
             return;
-        }        
+        }
 
         // If we have a rating, process it
-        if( isset($_POST['rating']) ) {
-            $rating = intval($_POST['rating']) > $this->options['rating_maximum'] ? intval($this->options['rating_maximum']) : intval($_POST['rating']);
+        $rating = $this->posted_rating('rating');
+
+        if( $rating !== false ) {
             add_comment_meta( $id, 'rating', $rating );
         }
 
         // Add the rating for each of our criteria
-        if( $this->options['rating_criteria'] ) {
-            foreach( $this->options['rating_criteria'] as $criteria ) {
+        foreach( $this->criteria() as $key => $criteria ) {
 
-                if( ! isset($criteria['name']) || ! $criteria['name'] ) {
-                    continue;
-                }
+            $rating = $this->posted_rating($key);
 
-                $key     = isset($criteria['key']) && $criteria['key'] ? sanitize_key($criteria['key']) : sanitize_key($criteria['name']);
-                
-                if( isset($_POST[$key]) ) {
-                    $rating = intval($_POST[$key]) > $this->options['rating_maximum'] ? intval($this->options['rating_maximum']) : intval($_POST[$key]);
-                    add_comment_meta( $id, 'rating_' . $key, $rating );
-                }
+            if( $rating !== false ) {
+                add_comment_meta( $id, 'rating_' . $key, $rating );
             }
+
         }
 
         // Process the comment ratings to calculate other scores if it is immediately approved such as in logged in accounts
-        if( $approved === 1 ) {
-            $comment = get_comment($id);
+        if( $approved === 1 || $approved === '1' ) {
             $this->process_comment_rating( 'approved', 'unapproved', $comment );
         }
 
-    }        
- 
+    }
+
     /**
      * Process ratings when comments are approved
-     * 
-     * @param Int $id The comment id
-     * @param Int $id The comment id
-     * @param OBject $comment The comment object
-     * @param String $status The status for the comment, either approve, trash, spam or hold
-     * 
+     *
+     * @param String $new       The new status for the comment
+     * @param String $old       The old status for the comment
+     * @param Object $comment   The comment object
+     *
      * @return Void
      */
     public function process_comment_rating( $new, $old, $comment ) {
 
         // Only process a rating if we are approving new comments or disapproving old ones
-        $rate = false;
-
-        if( $new == 'approved' || $old == 'approved' ) {
-            $rate = true;
+        if( $new != 'approved' && $old != 'approved' ) {
+            return;
         }
 
-        if( ! $rate ) {
-            return;
-        }        
-
-        // Upon permanent deletion, the rating is already processed properly. Also, the comment will not exist anymore. 
+        // Upon permanent deletion, the rating is already processed properly. Also, the comment will not exist anymore.
         if( ! isset($comment->comment_post_ID) ) {
             return;
         }
@@ -105,80 +167,81 @@ class Score extends Base {
             return;
         }
 
-        // Retrieve the post for the given comment
-        $post  = get_post( $comment->comment_post_ID );
-        
         // Only the reviews post type is benefiting from the calculation.
-        if( $post->post_type != 'reviews' ) {
+        if( get_post_type( $comment->comment_post_ID ) !== 'reviews' ) {
             return;
         }
 
-        $count          = wp_count_comments( $comment->comment_post_ID )->approved - count( get_comments(['post_id' => $comment->comment_post_ID, 'meta_key' => 'rating_not_counted', 'meta_value' => true]) );
-        $currentRating  = floatval( get_post_meta($comment->comment_post_ID, 'visitors_rating', true) ); 
+        $post_id        = $comment->comment_post_ID;
+        $count          = wp_count_comments( $post_id )->approved - count( get_comments(['fields' => 'ids', 'post_id' => $post_id, 'status' => 'approve', 'meta_key' => 'rating_not_counted', 'meta_value' => true]) );
+        $currentRating  = floatval( get_post_meta($post_id, 'visitors_rating', true) );
         $visitorRating  = intval( get_comment_meta($comment->comment_ID, 'rating', true) );
 
         // A newly approved comment influencing the overall rating
-        if( $new == 'approved' && $visitorRating ) {           
+        if( $new == 'approved' && $visitorRating && $count > 0 ) {
             $newRating = ( (($count - 1) * $currentRating ) + $visitorRating ) / $count;
         // A previously approved comment is spammed, disapproved or removed
-        } elseif( $old == 'approved' && $visitorRating && $count ) {
-            $newRating = ( (($count + 1) * $currentRating ) - $visitorRating ) / $count;
-        } 
+        } elseif( $old == 'approved' && $visitorRating ) {
+            $newRating = $count > 0 ? ( (($count + 1) * $currentRating ) - $visitorRating ) / $count : 0;
+        }
 
         // Check if we end up with a number and update our post meta.
-        if( isset($newRating) && is_numeric($newRating) ) {
+        if( isset($newRating) && is_numeric($newRating) && ! is_nan($newRating) ) {
             // Update our post meta, so that the rating for all visitors are tied to a post
-            update_post_meta( $comment->comment_post_ID, 'visitors_rating', round($newRating, 1) );
+            update_post_meta( $post_id, 'visitors_rating', round(max(0, $newRating), 1) );
 
             // If only visitors calculate the rating for a review, it is updated here
-            if( $this->options['rating_calculation'] == 'visitors' ) {
-                update_post_meta( $comment->comment_post_ID, 'rating', round($newRating, 1) );
+            if( $this->option('rating_calculation') == 'visitors' ) {
+                update_post_meta( $post_id, 'rating', round(max(0, $newRating), 1) );
             }
         }
-    
-
 
         // Update the criteria ratings for visitors
-        if( $this->options['rating_criteria'] && is_array($this->options['rating_criteria']) ) {
+        foreach( $this->criteria() as $key => $criteria ) {
 
-            foreach( $this->options['rating_criteria'] as $criteria ) {
+            $cR     = floatval( get_post_meta( $post_id, 'visitors_rating_' . $key, true ) );
+            $vR     = intval( get_comment_meta($comment->comment_ID, 'rating_' . $key, true) );
+            $nR     = null;
 
-                if( ! isset($criteria['name']) || ! $criteria['name'] ) {
-                    continue;
-                }
-
-                $key    = isset($criteria['key']) && $criteria['key'] ? sanitize_key($criteria['key']) : sanitize_key($criteria['name']);
-                $cR     = get_post_meta( $comment->comment_post_ID, 'visitors_rating_' . $key, true );
-                $vR     = intval( get_comment_meta($comment->comment_ID, 'rating_' . $key, true) );
-                
-                if( $new == 'approved' && $vR ) {  
-                    $nR = ( (($count - 1) * $cR ) + $vR ) / $count;
-                } elseif( $old == 'approved' && $vR ) {
-                    $nR = ( (($count + 1) * $cR ) - $vR ) / $count;
-                }
-
-                // Don't update if it is not a number
-                if( ! isset($nR) || is_nan($nR) ) {
-                    continue;
-                }
-
-                update_post_meta( $comment->comment_post_ID, 'visitors_rating_' . $key, round($nR, 1) );
-
-                // Visitors influence all of the criteria
-                if( $this->options['rating_calculation'] == 'visitors' ) {
-                    update_post_meta( $comment->comment_post_ID,  $key . '_rating', round($nR, 1) );    
-                }
-
+            if( $new == 'approved' && $vR && $count > 0 ) {
+                $nR = ( (($count - 1) * $cR ) + $vR ) / $count;
+            } elseif( $old == 'approved' && $vR ) {
+                $nR = $count > 0 ? ( (($count + 1) * $cR ) - $vR ) / $count : 0;
             }
 
-        }            
+            // Don't update if it is not a number
+            if( $nR === null || is_nan($nR) ) {
+                continue;
+            }
+
+            update_post_meta( $post_id, 'visitors_rating_' . $key, round(max(0, $nR), 1) );
+
+            // Visitors influence all of the criteria
+            if( $this->option('rating_calculation') == 'visitors' ) {
+                update_post_meta( $post_id,  $key . '_rating', round(max(0, $nR), 1) );
+            }
+
+        }
+
+        // Update the rating based on criteria if users influence as a criteria.
+        if( $this->option('rating_visitors_influence') == 'criteria' ) {
+            $this->weight_criteria( $post_id );
+        }
 
         // Update the general rating if visitors may influence this.
-        $this->weight_visitors( $comment->comment_post_ID );
-        
-        // Update the rating based on criteria if users influence as a criteria.
-        if( $this->options['rating_visitors_influence'] == 'criteria' ) {
-            $this->weight_criteria( $comment->comment_post_ID, false );
+        $this->weight_visitors( $post_id );
+
+    }
+
+    /**
+     * Remembers the overall rating before the custom fields are saved, so we know if it is changed by the editor
+     *
+     * @param Int $id The post ID for the post being saved
+     */
+    public function snapshot_rating( $id ) {
+
+        if( get_post_type($id) === 'reviews' ) {
+            $this->previous_ratings[$id] = get_post_meta( $id, 'rating', true );
         }
 
     }
@@ -186,101 +249,102 @@ class Score extends Base {
     /**
      * Calculates our rating scores for each of the criteria
      * Also sets some default values that are needed for a proper functioning of the site
-     * 
+     *
      * @param Int $id The post ID for the post being saved
      */
     public function score( $id ) {
 
-        $type = get_post_type($id);
-
-        if( $type != 'reviews' ) {
+        if( wp_is_post_revision($id) || wp_is_post_autosave($id) || get_post_type($id) !== 'reviews' ) {
             return;
         }
 
         /**
          * Automatically calculates our scores when these are set to automatic. Criteria and ratings are required.
          */
-        $this->weight_criteria( $id );        
+        $calculated = $this->weight_criteria( $id );
 
-        /** 
+        /**
+         * The rating before visitors influence it, so visitor ratings are not added again and again on each save or comment.
+         * The rating field shows the rating including the influence of visitors. If an editor did not change it, the existing base is kept.
+         */
+        $rating     = get_post_meta( $id, 'rating', true );
+        $base       = get_post_meta( $id, '_wfr_rating_base', true );
+        $changed    = ! array_key_exists($id, $this->previous_ratings) || (string) $this->previous_ratings[$id] !== (string) $rating;
+
+        if( $calculated || $changed || ! is_numeric($base) ) {
+            update_post_meta( $id, '_wfr_rating_base', $rating );
+        }
+
+        /**
          * Influence the rating if visitors may have influence on the overall rating
          */
-        $this->weight_visitors( $id );     
+        $this->weight_visitors( $id );
+
+        /**
+         * Calculate the best price from the saved prices
+         */
+        $prices = get_post_meta( $id, 'prices', true );
+        $best   = false;
+
+        if( is_array($prices) ) {
+
+            $prices = array_filter( $prices, function($price) {
+                return is_array($price) && isset($price['price']) && is_numeric($price['price']);
+            } );
+
+            // Check if we have a manual best price
+            foreach( $prices as $price ) {
+                if( isset($price['best']) && $price['best'] ) {
+                    $best = floatval($price['price']);
+                }
+            }
+
+            // No manual best price has been set-up, so we take the lowest
+            if( $best === false && $prices ) {
+                $best = min( array_map( 'floatval', array_column($prices, 'price') ) );
+            }
+
+        }
+
+        if( $best !== false ) {
+            update_post_meta( $id, 'price', $best );
+        }
 
         /**
          * Calculate and set the highest values
          * The highest values are stored in the options table, and may be used for easy reference
-         * @todo Add additional factors, such as properties and criteria
          */
-        $factors    = ['prices', 'rating'];
         $options    = get_option( 'wfr_review_maxima' );
+        $options    = is_array($options) ? $options : [];
         $newOptions = $options;
 
-        foreach( $factors as $factor ) {
+        $values = [
+            'price'     => $best,
+            'rating'    => get_post_meta( $id, 'rating', true )
+        ];
 
-            if( ! isset($_POST[$factor]) ) {
-                continue;
+        foreach( $values as $factor => $value ) {
+            if( is_numeric($value) && ( ! isset($options[$factor]) || floatval($value) > floatval($options[$factor]) ) ) {
+                $newOptions[$factor] = floatval($value);
             }
-
-            // Conditional calculating for prices;
-            if( $factor == 'prices' ) {
-
-                // First, we should have prices at all
-                if( isset($_POST['prices'][0]['price']) ) {
-
-                    
-
-                    // Check if we have a manual best price
-                    foreach( $_POST['prices'] as $price ) {
-                        if( isset($price['best']) && $price['best'] && $price['price'] ) {
-                            $best = $price['price'];
-                        }
-                    }
-
-                    // No manual best price has been set-up, so we take the lowest
-                    if( ! isset($best) ) {
-                        usort( $_POST['prices'], function($a, $b) { return strnatcmp($a['price'], $b['price']); } );
-                        $best = $_POST['prices'][0]['price'];
-                    }
-
-                    // Add the highest price
-                    if( $best ) {
-                        update_post_meta( $id, 'price', floatval($best) );
-                        $newOptions['price'] = floatval( $best );
-                    } 
-
-                    
-                }
-
-            // Conditional calculating other factors    
-            } else {            
-
-                // Save highest factor
-                if( ! isset($options[$factor]) || (isset($options[$factor]) && $_POST[$factor] > $options[$factor]) ) {
-                    $newOptions[$factor] = floatval($_POST[$factor]);    
-                }
-
-            }
-
         }
 
         // If our options have changed, update them.
         if( $options != $newOptions ) {
-            update_option( 'wfr_review_maxima', $options );
+            update_option( 'wfr_review_maxima', $newOptions, false );
         }
 
     }
 
-
     /**
      * Helper function to update the overal ratings, when this may be influenced by visitors
-     * 
+     *
      * @param Int $id The post id
      */
     private function weight_visitors( $id ) {
 
         // The theme settings should allow for the influence of visitors as a part of the overall rating. If only visitors rate, we return.
-        if( $this->options['rating_visitors_influence'] != 'overall' || $this->options['rating_calculation'] == 'visitors' ) {
+        if( $this->option('rating_visitors_influence') != 'overall' || $this->option('rating_calculation') == 'visitors' ) {
             return;
         }
 
@@ -289,15 +353,20 @@ class Score extends Base {
             return;
         }
 
-        $rating         = get_post_meta($id, 'visitors_rating', true);
+        $rating         = floatval( get_post_meta($id, 'visitors_rating', true) );
 
         // Visitors should have an average rating
         if( ! $rating ) {
             return;
         }
 
-        $ratio          = isset( $this->options['rating_weight_ratio'] ) ? floatval($this->options['rating_weight_ratio']) : 1;
-        $overallRating  = (get_post_meta($id, 'rating', true) + $rating * $ratio)/(1 + $ratio);
+        // The rating without the influence of visitors. Older reviews that have not been saved since may not have it.
+        $base           = get_post_meta($id, '_wfr_rating_base', true);
+        $base           = is_numeric($base) ? floatval($base) : floatval( get_post_meta($id, 'rating', true) );
+
+        $ratio          = floatval( $this->option('rating_weight_ratio', 1) );
+        $ratio          = $ratio > 0 ? $ratio : 1;
+        $overallRating  = ($base + $rating * $ratio)/(1 + $ratio);
 
         update_post_meta( $id, 'rating', round($overallRating, 1) );
 
@@ -305,67 +374,67 @@ class Score extends Base {
 
     /**
      * Helper function to calculate the scores of criteria automatically, and their influence on the overall score
-     * 
+     *
      * @param Int $id The post id
-     * @param Boolean $post Whether we are weighting criteria at post level or at comment level
-     * @return void
+     * @return bool Whether the rating is calculated
      */
-    private function weight_criteria( $id, $post = true ) {
+    private function weight_criteria( $id ) {
 
         // Rating criteria should be defined
-        if( ! $this->options['rating_criteria'] || ! is_array($this->options['rating_criteria']) ) {
-            return;
+        $criteria = $this->criteria();
+
+        if( ! $criteria ) {
+            return false;
         }
-        
+
         // Rating calculation should be automatic
-        if( $this->options['rating_calculation'] != 'automatic' ) {
-            return;
+        if( $this->option('rating_calculation') != 'automatic' ) {
+            return false;
         }
-        
+
         // Automatic calculation should not be disabled
-        if( get_post_meta($id, 'disable_calculation', true) == true ) { 
-            return;
+        if( get_post_meta($id, 'disable_calculation', true) == true ) {
+            return false;
         }
-        
-        // Automatically calculates the overall rating based on the ratings for the several criteria.
+
+        // Automatically calculates the overall rating based on the ratings for the several criteria, which are already saved.
         $ratio      = 0;
         $rating     = 0;
 
-        foreach( $this->options['rating_criteria'] as $criteria ) {
+        foreach( $criteria as $key => $item ) {
 
-            if( ! isset($criteria['name']) || ! $criteria['name'] ) {
-                continue;
-            }
-
-            $key    = sanitize_key($criteria['name']);
-            $score  = isset($_POST[$key . '_rating']) && $post ? floatval($_POST[$key . '_rating']) : get_post_meta( $id, $key . '_rating', true);
-            $weight = $criteria['weight'] ? floatval($criteria['weight']) : 1;
-
-            if( $score ) {
-                $rating += $score * $weight;
-                $ratio  += $weight; 
-            }
-
-        }
-
-        // Visitors rating act as one of the criteria and is added to the other criteria
-        if( $this->options['rating_visitors_influence'] == 'criteria' ) {
-
-            $score  = get_post_meta( $id, 'visitors_rating', true );
-            $weight = isset($this->options['rating_weight_ratio']) ? floatval($this->options['rating_weight_ratio']) : 1;
+            $score  = floatval( get_post_meta( $id, $key . '_rating', true) );
+            $weight = isset($item['weight']) && floatval($item['weight']) > 0 ? floatval($item['weight']) : 1;
 
             if( $score ) {
                 $rating += $score * $weight;
                 $ratio  += $weight;
             }
 
-        } 
+        }
+
+        // Visitors rating act as one of the criteria and is added to the other criteria
+        if( $this->option('rating_visitors_influence') == 'criteria' ) {
+
+            $score  = floatval( get_post_meta( $id, 'visitors_rating', true ) );
+            $weight = floatval( $this->option('rating_weight_ratio', 1) );
+            $weight = $weight > 0 ? $weight : 1;
+
+            if( $score ) {
+                $rating += $score * $weight;
+                $ratio  += $weight;
+            }
+
+        }
 
         if( $rating && $ratio ) {
             $rating = $rating/$ratio;
             update_post_meta( $id, 'rating', round($rating, 1) );
-        }        
-   
-    }    
+            return true;
+        }
+
+        return false;
+
+    }
 
 }

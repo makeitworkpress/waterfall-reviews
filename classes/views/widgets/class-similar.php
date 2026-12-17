@@ -116,6 +116,25 @@ class Similar extends WP_Widget {
 			return;
 		}
 
+		$instance = wp_parse_args( $instance, [
+			'button'		=> false,
+			'button_label'	=> '',
+			'enlarge'		=> false,
+			'excerpt'		=> false,
+			'featured'		=> 'standard',
+			'number'		=> 3,
+			'price'			=> false,
+			'price_button'	=> '',
+			'rating'		=> false,
+			'related'		=> false,
+			'summary'		=> false,
+			'title'			=> '',
+			'view'			=> 'grid'
+		] );
+
+		$options = wf_get_data();
+		$number  = intval($instance['number']) > 0 ? intval($instance['number']) : 3;
+
 		// Default properties
 		$instance['post_properties']['content_atoms'] = $instance['excerpt'] ? ['content' => ['atom' => 'content', 'properties' => ['type' => 'excerpt']]] : [];
 		$instance['post_properties']['header_atoms']  = [
@@ -125,16 +144,15 @@ class Similar extends WP_Widget {
 		$instance['post_properties']['image'] 				= [
 			'enlarge' 	=> $instance['enlarge'],
 			'float'		=> 'none',
-			'lazyload'  => isset($this->options['optimize']['lazyLoad']) && $this->options['optimize']['lazyLoad'] ? true : false,
+			'lazyload'  => isset($options['optimize']['lazyLoad']) && $options['optimize']['lazyLoad'] ? true : false,
 			'link'		=> 'post',
 			'size'		=> 'medium'
 		];
 		$instance['post_properties']['grid'] 			= 'full';
-		$instance['post_properties']['grid'] 			= 'full';
 		
 		// Query Properties
 		$instance['query_args']['post__not_in']  		= [$post->ID];
-		$instance['query_args']['posts_per_page'] 		= $instance['number'];	
+		$instance['query_args']['posts_per_page'] 		= $number;
 
 		// Widgets do not use schema
 		$instance['schema']								= false;
@@ -142,35 +160,39 @@ class Similar extends WP_Widget {
 		// Set-ups related reviews.
 		if( $instance['related'] ) {
 
-			if( function_exists('ep_find_related') ) {
-				$instance['query_args']['post__in']      = ep_find_related( $post->ID, $instance['number'] );
+			$related = function_exists('ep_find_related') ? ep_find_related( $post->ID, $number ) : [];
+
+			if( $related ) {
+				$instance['query_args']['post__in']      = wfr_parse_id_list( wp_list_pluck( $related, 'ID' ) );
 				$instance['query_args']['ep_integrate']  = true;
 			} else {
-				$taxonomies 							= get_post_taxonomies( $post );
-				$instance['query_args']['post__in'] 		= [];
+				// Related reviews share one of the terms of this review
+				$tax_query = [];
 
-				if( $taxonomies ) {
-					foreach( $taxonomies as $taxonomy ) {
-						$terms 							= get_the_terms( $post->ID, $taxonomy );
-						if( $terms ) {
-							$termIDs 					= [];
-							foreach( $terms as $term ) {
-								$termIDs[] 				= $term->term_id;   
-							}
-							$query['tax_query'][] 		= [
-								'taxonomy'  => $taxonomy,
-								'terms'     => $termIDs
-							];
-						}
+				foreach( get_object_taxonomies( 'reviews' ) as $taxonomy ) {
+					$terms = get_the_terms( $post->ID, $taxonomy );
+					if( $terms && ! is_wp_error($terms) ) {
+						$tax_query[] = [
+							'taxonomy'  => $taxonomy,
+							'terms'     => wp_list_pluck( $terms, 'term_id' )
+						];
 					}
 				}
-			} 
+
+				// Without terms, there are no related reviews
+				if( ! $tax_query ) {
+					return;
+				}
+
+				$tax_query['relation']					= 'OR';
+				$instance['query_args']['tax_query'] 	= $tax_query;
+			}
 
 		// Displays similar reviews. Returns nothing if there are no similar widgets to show.
 		} else {
 			$similar = get_post_meta($post->ID, 'similar', true);
 			if( $similar  ) {
-				$instance['query_args']['post__in']		= $similar;
+				$instance['query_args']['post__in']		= wfr_parse_id_list($similar);
 			} else {
 				return;
 			}

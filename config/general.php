@@ -5,7 +5,15 @@
 defined("ABSPATH") or die("Go eat veggies!");
 
 $configurations = [
-    "elementor" => ["Waterfall_Reviews\Views\Elementor\Reviews"],
+    "elementor" => [
+        "Waterfall_Reviews\Views\Elementor\Charts",
+        "Waterfall_Reviews\Views\Elementor\Filter",
+        "Waterfall_Reviews\Views\Elementor\Prices",
+        "Waterfall_Reviews\Views\Elementor\Rating",
+        "Waterfall_Reviews\Views\Elementor\Reviews",
+        "Waterfall_Reviews\Views\Elementor\Summary",
+        "Waterfall_Reviews\Views\Elementor\Tables",
+    ],
     "enqueue" => [
         [
             "handle" => "wfr-style",

@@ -104,7 +104,7 @@ class Filter extends WP_Widget {
 	public function widget( $args, $instance ) {
 
 		// Bail out if we only show at certain taxonomies
-		if( isset(get_queried_object()->term_id) && $instance['display'] && get_queried_object()->term_id != $instance['display'] ) {
+		if( isset(get_queried_object()->term_id) && ! empty($instance['display']) && get_queried_object()->term_id != $instance['display'] ) {
 			return;
 		}		
         

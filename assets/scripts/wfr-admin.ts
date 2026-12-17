@@ -103,7 +103,7 @@ function addPlansDynamically(): void {
             Object.keys(plans).forEach((planKey) => {
                 const newOption = document.createElement('option');
                 newOption.value = planKey;
-                newOption.innerHTML = plans[planKey].text;
+                newOption.textContent = plans[planKey].text;
                 newOption.selected = plans[planKey].selected;
                 selectField.append(newOption);
             });

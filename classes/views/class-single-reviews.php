@@ -21,44 +21,7 @@ class Single_Reviews extends Base {
      */
     protected function register() {
 
-        $this->defaults = [
-            'reviews_header_media'              => false,
-            'reviews_header_rating'             => false,
-            'reviews_header_rating_criteria'    => false,
-            'reviews_header_prices_disable'     => false,
-            'reviews_content_readable'          => true,
-            'reviews_content_summary_disable'   => false,
-            'reviews_content_rating_disable'    => false,
-            'reviews_content_prices'            => false,
-            'reviews_content_properties_before' => false,
-            'reviews_content_summary_after'     => false,
-            'reviews_content_rating_after'      => false,
-            'reviews_content_prices_after'      => false,
-            'reviews_content_properties_after'  => false,
-            'reviews_related_featured'          => true,
-            'reviews_related_price'             => true,
-            'reviews_related_price_button'      => '',
-            'reviews_related_rating'            => true,
-            'reviews_related_summary'           => true,
-            'reviews_similar'                   => true,
-            'reviews_similar_height'            => '',
-            'reviews_similar_button'            => __('View', 'wfr'),
-            'reviews_similar_grid'              => 'third',
-            'reviews_similar_image_enlarge'     => true,
-            'reviews_similar_image_float'       => false,
-            'reviews_similar_image'             => 'ld-square',
-            'reviews_similar_price'             => true,
-            'reviews_similar_price_button'      => '',
-            'reviews_similar_rating'            => true,
-            'reviews_similar_summary'           => true,
-            'reviews_similar_number'            => 3,
-            'reviews_similar'                   => true,
-            'reviews_similar_style'             => 'grid',
-            'reviews_similar_title'             => __('Similar', 'wfr'),
-            'reviews_visitors_rating_add'       => false,
-            'reviews_visitors_rating_component' => false,
-            'reviews_visitors_rating_title'     => __('Average Visitor Rating', 'wfr')
-        ];
+        $this->defaults = wfr_get_layout_defaults();
 
         $this->actions = [  
             ['comment_form_top', 'comment_fields'],
@@ -123,8 +86,8 @@ class Single_Reviews extends Base {
             return $schema;     
         }
 
-        if( isset($this->options['review_scheme']) && $this->options['review_scheme'] != 'BlogPosting' ) {
-            $schema = 'itemscope="itemscope" itemtype="http://schema.org/' . $this->options['review_scheme'] . '"';   
+        if( isset($this->options['review_scheme']) && $this->options['review_scheme'] && $this->options['review_scheme'] != 'BlogPosting' ) {
+            $schema = 'itemscope="itemscope" itemtype="' . esc_attr('http://schema.org/' . preg_replace('/[^A-Za-z]/', '', $this->options['review_scheme'])) . '"';
         }
 
         return $schema;
@@ -316,13 +279,13 @@ class Single_Reviews extends Base {
                 $source[] = 'users';
             }
 
-            if( $this->options['rating_criteria'] ) {
+            if( isset($this->options['rating_criteria']) && $this->options['rating_criteria'] ) {
                 $source[] = 'criteria';
-            } 
+            }
 
             $rating = new Components\Rating( [
-                'source' => $source, 
-                'schema' => $this->layout['reviews_header_rating'] || ! $this->layout['reviews_content_rating_disable'] || $this->layout['reviews_header_rating'] || in_array('reviews', $this->noSchema) ? false : 'aggregate'
+                'source' => $source,
+                'schema' => $this->layout['reviews_header_rating'] || ! $this->layout['reviews_content_rating_disable'] || in_array('reviews', $this->noSchema) ? false : 'aggregate'
             ] );
             $rating->render();           
 
@@ -375,8 +338,22 @@ class Single_Reviews extends Base {
             'summary'       => $this->layout['reviews_related_summary']
         ] );
 
-        if( $reviews->params['featured'] == 'logo' ) {
+        if( $reviews->params['featured'] == 'logo' && isset($args['post_properties']['image']) && is_array($args['post_properties']['image']) ) {
             $args['post_properties']['image']['image']           = 'logo'; // Looks for the image under the media meta key
+        }
+
+        // Custom related reviews, as selected in the review settings, overwrite the general related reviews
+        $related = wfr_parse_id_list( get_post_meta( get_the_ID(), 'related', true ) );
+
+        if( $related ) {
+            $args['query_args'] = [
+                'ignore_sticky_posts'   => true,
+                'orderby'               => 'post__in',
+                'post__in'              => $related,
+                'post_status'           => 'publish',
+                'post_type'             => 'reviews',
+                'posts_per_page'        => isset($args['query_args']['posts_per_page']) ? $args['query_args']['posts_per_page'] : count($related)
+            ];
         }
 
         // Adds the price
@@ -450,12 +427,15 @@ class Single_Reviews extends Base {
             'query_args'        => [
                 'post_type'         => 'reviews', 
                 'posts_per_page'    => $this->layout['reviews_similar_number'],
-                'post__in'          => $similar
+                'post__in'          => wfr_parse_id_list($similar),
+                'orderby'           => 'post__in'
             ],
             'view'              => $this->layout['reviews_similar_style']
         ] );          
 
-        echo '<h2 class="wfr-similar-title">' . $this->layout['reviews_similar_title'] . '</h2>';
+        if( $this->layout['reviews_similar_title'] ) {
+            echo '<h2 class="wfr-similar-title">' . esc_html($this->layout['reviews_similar_title']) . '</h2>';
+        }
         
         $reviews->render();
 
@@ -475,26 +455,29 @@ class Single_Reviews extends Base {
             return;
         }
 
+        $maximum = isset($this->options['rating_maximum']) && intval($this->options['rating_maximum']) > 0 ? intval($this->options['rating_maximum']) : 5;
+        $style   = isset($this->options['rating_style']) ? $this->options['rating_style'] : '';
+
         $output  = '<p class="comment-form-rating wfr-comment-form-rating">';
-        $output .= '<label for="rating">' . __('Overall Rating', 'wfr') . '</label>';
-        $output .= '<input type="range" id="rating" name="rating" min="1" max="' . $this->options['rating_maximum'] . '" value="' . $this->options['rating_maximum'] . '" />';
-        $output .= '<span class="wfr-range-value">' . $this->options['rating_maximum'] . '</span>'; 
+        $output .= '<label for="rating">' . esc_html__('Overall Rating', 'wfr') . '</label>';
+        $output .= '<input type="range" id="rating" name="rating" min="1" max="' . esc_attr($maximum) . '" value="' . esc_attr($maximum) . '" />';
+        $output .= '<span class="wfr-range-value">' . esc_html($maximum) . '</span>';
         $output .= '</p>';
 
         // Subrating - for each of our criteria
-        if( $this->options['rating_criteria'] ) {
+        if( isset($this->options['rating_criteria']) && is_array($this->options['rating_criteria']) ) {
             foreach( $this->options['rating_criteria'] as $criteria ) {
 
                 if( ! isset($criteria['name']) || ! $criteria['name'] ) {
                     continue;
                 }
 
-                $key     = isset($criteria['key']) && $criteria['key'] ? sanitize_key($criteria['key']) : sanitize_key($criteria['name']);
+                $key     = wfr_get_item_key($criteria);
 
                 $output .= '<p class="comment-form-rating wfr-comment-form-criteria-rating">';
-                $output .= '<label for="' . $key . '">' . sprintf( __('%s Rating', 'wfr'), $criteria['name'] ) . '</label>';
-                $output .= '<input type="range" id="' . $key . '" name="' . $key . '" min="1" max="' . $this->options['rating_maximum'] . '" value="' . $this->options['rating_maximum'] . '" data-style="' . $this->options['rating_style'] . '" />';
-                $output .= '<span class="wfr-range-value">' . $this->options['rating_maximum'] . '</span>';                
+                $output .= '<label for="' . esc_attr($key) . '">' . esc_html( sprintf( __('%s Rating', 'wfr'), $criteria['name'] ) ) . '</label>';
+                $output .= '<input type="range" id="' . esc_attr($key) . '" name="' . esc_attr($key) . '" min="1" max="' . esc_attr($maximum) . '" value="' . esc_attr($maximum) . '" data-style="' . esc_attr($style) . '" />';
+                $output .= '<span class="wfr-range-value">' . esc_html($maximum) . '</span>';
                 $output .= '</p>';                
 
             }
@@ -503,7 +486,7 @@ class Single_Reviews extends Base {
         if( isset($this->layout['reviews_visitors_rating_reply']) && $this->layout['reviews_visitors_rating_reply'] ) {
             $output .= '<p class="comment-form-reply wfr-comment-form-reply">';
             $output .= '    <input type="checkbox" id="wfr-reply" name="wfr_reply" />';
-            $output .= '    <label for="wfr-reply">' . $this->layout['reviews_visitors_rating_reply'] . '</label>';         
+            $output .= '    <label for="wfr-reply">' . esc_html($this->layout['reviews_visitors_rating_reply']) . '</label>';         
             $output .= '</p>';             
         }
 
@@ -542,7 +525,7 @@ class Single_Reviews extends Base {
                 if( ! isset($criteria['name']) || ! $criteria['name'] ) {
                     continue;
                 }                
-                $key            = isset($criteria['key']) && $criteria['key'] ? sanitize_key($criteria['key']) : sanitize_key($criteria['name']);
+                $key            = wfr_get_item_key($criteria);
                 $values[$key]   = get_comment_meta( $id, 'rating_' . $key, true );
             }
 
@@ -570,7 +553,8 @@ class Single_Reviews extends Base {
 
             // Additional structured data
             if( ! in_array('reviews', $this->noSchema) ) {
-                $author = '<span class="components-structured-data" itemprop="author" itemscope="itemscope" itemtype="https://schema.org/Person"><meta itemprop="name" content="' . get_comment_author($id) . '" /></span>';
+                // The comment author name is set by visitors, so it should be escaped
+                $author = '<span class="components-structured-data" itemprop="author" itemscope="itemscope" itemtype="https://schema.org/Person"><meta itemprop="name" content="' . esc_attr( get_comment_author($id) ) . '" /></span>';
                 $text   = '<div class="wfr-comment-text" itemprop="review" itemscope="itemscope" itemtype="https://schema.org/Review">' . $author . $text . '</div>';  
             }            
 
@@ -607,14 +591,14 @@ class Single_Reviews extends Base {
         $values['overall'] = get_post_meta( $post->ID, 'visitors_rating', true );
 
         // Criteria ratings
-        if( $this->options['rating_criteria'] ) {
-            
+        if( isset($this->options['rating_criteria']) && is_array($this->options['rating_criteria']) ) {
+
             foreach( $this->options['rating_criteria'] as $criteria ) {
 
                 if( ! isset($criteria['name']) || ! $criteria['name'] ) {
                     continue;
-                }                
-                $key            = isset($criteria['key']) && $criteria['key'] ? sanitize_key($criteria['key']) : sanitize_key($criteria['name']);
+                }
+                $key            = wfr_get_item_key($criteria);
                 $values[$key]   = get_post_meta( $post->ID, 'visitors_rating_' . $key, true );
             }
 
@@ -626,15 +610,19 @@ class Single_Reviews extends Base {
 
         $component  = new Components\Rating( ['class' => 'wfr-rating-average-visitors', 'schema' => false, 'source' => $source, 'values' => $values ] );
         $string     = $component->render(false); 
-        $title      = $this->layout['reviews_visitors_rating_title'] ? '<h3 class="wfr-rating-average-visitors-title">' . $this->layout['reviews_visitors_rating_title'] . '</h3>' : '';
-        
+        $title      = $this->layout['reviews_visitors_rating_title'] ? '<h3 class="wfr-rating-average-visitors-title">' . esc_html($this->layout['reviews_visitors_rating_title']) . '</h3>' : '';
+
         // Remove the comments
-        $comments = $args['atoms']['comments'];
+        $comments = isset($args['atoms']['comments']) ? $args['atoms']['comments'] : false;
         unset($args['atoms']['comments']);
 
         $args['atoms']['title']     = ['atom' => 'string', 'properties' => ['string' => $title]];
         $args['atoms']['rating']    = ['atom' => 'string', 'properties' => ['string' => $string]];
-        $args['atoms']['comments']  = $comments; // But the comments back on the end
+
+        // Put the comments back on the end
+        if( $comments ) {
+            $args['atoms']['comments']  = $comments;
+        }
         
         return $args;
 
@@ -651,9 +639,7 @@ class Single_Reviews extends Base {
 
         if( $this->layout['reviews_content_criteria'] && isset($this->options['rating_criteria']) && $this->options['rating_criteria'] ) {
 
-            foreach( $this->options['rating_criteria'] as $criteria ) {
-                $groups[] = isset($criteria['key']) && $criteria['key'] ? sanitize_key($criteria['key']) : sanitize_key($criteria['name']);            
-            }
+            $groups = array_merge( $groups, array_keys( wfr_get_rating_criteria() ) );
             
         }
         

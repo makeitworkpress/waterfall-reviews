@@ -14,12 +14,7 @@ class Archive_Reviews extends Base {
      */
     protected function register() {
 
-        $this->defaults = [
-            'reviews_archive_content_charts'            => false,
-            'reviews_archive_content_compare'           => false,
-            'reviews_archive_content_compare_category'  => false,
-            'reviews_archive_content_compare_weighted'  => false
-        ];
+        $this->defaults = wfr_get_layout_defaults();
 
         $this->actions = [
             ['waterfall_before_archive_posts', 'before'],
@@ -83,8 +78,8 @@ class Archive_Reviews extends Base {
             echo '<div class="wfr-reviews-tabs atom-tabs">';
 
             echo '<ul class="atom-tabs-navigation">';
-            echo '  <li><a class="atom-tab active" href="#" data-target="reviews"><i class="fa fa-list"></i> ' . __('List', 'wfr') . '</a></li>';
-            echo '  <li><a class="atom-tab" href="#" data-target="compare"><i class="fa fa-bar-chart"></i> ' . __('Compare', 'wfr') . '</a></li>';
+            echo '  <li><a class="atom-tab active" href="#" data-target="reviews"><i class="fa fa-list"></i> ' . esc_html__('List', 'wfr') . '</a></li>';
+            echo '  <li><a class="atom-tab" href="#" data-target="compare"><i class="fa fa-bar-chart"></i> ' . esc_html__('Compare', 'wfr') . '</a></li>';
             echo '</ul>';
 
             // Open up the tabs content
