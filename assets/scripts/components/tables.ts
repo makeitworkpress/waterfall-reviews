@@ -4,9 +4,6 @@
 import { ajax, next } from '../utils';
 
 class Tables {
-    /** The review ids currently selected for comparison. */
-    private reviews: string[] = [];
-
     public initialize(): void {
         // Load a new table whenever a review is (de)selected.
         document.addEventListener('click', (event) => {
@@ -17,20 +14,11 @@ class Tables {
                 return;
             }
 
-            const review = item.dataset.target;
-            if (!review) {
+            if (!item.dataset.target) {
                 return;
             }
 
             item.classList.toggle('active');
-
-            // Remove the item if it's already selected, otherwise add it.
-            if (this.reviews.includes(review)) {
-                this.reviews = this.reviews.filter((id) => id !== review);
-            } else {
-                this.reviews.push(review);
-            }
-
             this.loadTables(item);
         });
 
@@ -46,12 +34,17 @@ class Tables {
      * @param item The item initiating the action.
      */
     private loadTables(item: HTMLElement): void {
-        if (this.reviews.length < 2) {
+        const form = item.closest<HTMLElement>('.wfr-tables-form');
+        if (!form) {
             return;
         }
 
-        const form = item.closest<HTMLElement>('.wfr-tables-form');
-        if (!form) {
+        // The selection is kept per form, so multiple tables on a page do not interfere.
+        const reviews = Array.from(form.querySelectorAll<HTMLElement>('li.active'))
+            .map((element) => element.dataset.target ?? '')
+            .filter((id) => id !== '');
+
+        if (reviews.length < 2) {
             return;
         }
 
@@ -65,7 +58,7 @@ class Tables {
                 attributes: form.dataset.attributes,
                 categories: form.dataset.categories,
                 groups: form.dataset.groups,
-                reviews: this.reviews,
+                reviews,
                 properties: form.dataset.properties,
                 tags: form.dataset.tags,
                 view: form.dataset.view,

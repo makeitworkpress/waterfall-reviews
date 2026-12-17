@@ -2,15 +2,26 @@
 /**
  * This class is a container class helding several ajax powered functions,
  * such as functions for displaying charts and filtering reviews
+ *
+ * These are public, read-only actions that only return published data.
  */
 namespace Waterfall_Reviews;
 use Waterfall_Reviews\Base as Base;
-use WP_Query as WP_Query;
 
 defined("ABSPATH") or die("Go eat veggies!");
 
 class Ajax extends Base
 {
+    /**
+     * The maximum number of reviews that can be compared at once
+     */
+    const MAX_TABLE_REVIEWS = 20;
+
+    /**
+     * The maximum number of reviews per page when filtering
+     */
+    const MAX_PER_PAGE = 100;
+
     /**
      * Registers our hooks. Is automatically performed upon initialization, as we extend the WFR_Base class
      */
@@ -27,35 +38,50 @@ class Ajax extends Base
     }
 
     /**
+     * Verifies the nonce of a request.
+     *
+     * These actions only read public data, so for visitors the nonce is not a security measure. Moreover, nonces of
+     * visitors are shared and may be outdated in cached pages, which would break the filters and charts. Hence, the
+     * nonce is only enforced for logged-in users, where it prevents cross-site requests within their session.
+     */
+    private function verify_request()
+    {
+        if (!is_user_logged_in()) {
+            return;
+        }
+
+        if (!check_ajax_referer("we-love-good-reviews", "nonce", false)) {
+            wp_send_json_error(["message" => __("Your session has expired. Please reload the page.", "wfr")], 403);
+        }
+    }
+
+    /**
+     * Retrieves a string value from the request
+     *
+     * @param string $key The key
+     * @return string The sanitized value, or an empty string
+     */
+    private function input($key)
+    {
+        return isset($_POST[$key]) && is_scalar($_POST[$key]) ? sanitize_text_field(wp_unslash($_POST[$key])) : "";
+    }
+
+    /**
      * Retrieves the chart data for a certain meta key
      */
     public function get_chart_data()
     {
-        wp_verify_nonce("we-love-good-reviews", $_POST["action"]);
+        $this->verify_request();
 
         $args = [
-            "categories" => array_filter(
-                explode(",", sanitize_text_field($_POST["categories"])),
-                function ($v) {
-                    return is_numeric($v);
-                },
-            ),
-            "include" => array_filter(
-                explode(",", sanitize_text_field($_POST["include"])),
-                function ($v) {
-                    return is_numeric($v);
-                },
-            ),
-            "meta" => sanitize_key($_POST["key"]),
-            "tags" => array_filter(
-                explode(",", sanitize_text_field($_POST["tags"])),
-                function ($v) {
-                    return is_numeric($v);
-                },
-            ),
+            "categories" => wfr_parse_id_list($this->input("categories"), 100),
+            "include" => wfr_parse_id_list($this->input("include"), 500),
+            "meta" => sanitize_key($this->input("key")),
+            "tags" => wfr_parse_id_list($this->input("tags"), 100),
             "weight" => true,
         ];
 
+        // The charts component only returns data for meta keys that can be charted
         $chart = new Views\Components\Charts($args);
         $data = $chart->get_chart_data();
 
@@ -67,52 +93,29 @@ class Ajax extends Base
      */
     public function load_tables()
     {
-        wp_verify_nonce("we-love-good-reviews", $_POST["action"]);
+        $this->verify_request();
+
+        $reviews = isset($_POST["reviews"]) && is_array($_POST["reviews"]) ? wfr_parse_id_list(wp_unslash($_POST["reviews"]), self::MAX_TABLE_REVIEWS) : [];
+
+        // Without reviews, the tables component would load all reviews
+        if (!$reviews) {
+            wp_send_json_error(["message" => __("Select at least one review.", "wfr")], 400);
+        }
+
+        $view = $this->input("view");
 
         $args = [
-            "attributes" => isset($_POST["attributes"])
-                ? array_filter(
-                    explode(",", sanitize_text_field($_POST["attributes"])),
-                )
-                : [],
-            "categories" => isset($_POST["categories"])
-                ? array_filter(
-                    explode(",", sanitize_text_field($_POST["categories"])),
-                    function ($v) {
-                        return is_numeric($v);
-                    },
-                )
-                : [],
+            "attributes" => wfr_parse_key_list($this->input("attributes")),
+            "categories" => wfr_parse_id_list($this->input("categories"), 100),
             "form" => false,
-            "groups" => isset($_POST["groups"])
-                ? array_filter(
-                    explode(",", sanitize_text_field($_POST["groups"])),
-                )
-                : [],
+            "groups" => wfr_parse_key_list($this->input("groups")),
             "load" => true,
             "price" => false,
-            "properties" => isset($_POST["properties"])
-                ? array_filter(
-                    explode(",", sanitize_text_field($_POST["properties"])),
-                )
-                : [],
-            "reviews" => array_filter($_POST["reviews"], function ($v) {
-                return is_numeric($v);
-            }),
-            "tags" => isset($_POST["tags"])
-                ? array_filter(
-                    explode(",", sanitize_text_field($_POST["tags"])),
-                    function ($v) {
-                        return is_numeric($v);
-                    },
-                )
-                : [],
-            "view" => isset($_POST["view"])
-                ? sanitize_text_field($_POST["view"])
-                : "tabs",
-            "weight" => isset($_POST["weight"])
-                ? sanitize_text_field($_POST["weight"])
-                : false,
+            "properties" => wfr_parse_key_list($this->input("properties")),
+            "reviews" => $reviews, // Only published reviews are loaded by the component
+            "tags" => wfr_parse_id_list($this->input("tags"), 100),
+            "view" => in_array($view, ["tabs", "table"], true) ? $view : "tabs",
+            "weight" => (bool) $this->input("weight"),
         ];
 
         $tables = new Views\Components\Tables($args);
@@ -125,155 +128,76 @@ class Ajax extends Base
      */
     public function filter_reviews()
     {
-        wp_verify_nonce("we-love-good-reviews", $_POST["action"]);
+        $this->verify_request();
+
+        $number = intval($this->input("number"));
 
         $args = [
             "ep_integrate" => true, // We support elastic search if the plugin is installed
             "fields" => "ids",
             "post_status" => "publish",
-            "posts_per_page" => isset($_POST["number"])
-                ? intval($_POST["number"])
-                : get_option("posts_per_page"),
+            "posts_per_page" => $number > 0 ? min($number, self::MAX_PER_PAGE) : (int) get_option("posts_per_page"),
             "post_type" => "reviews",
         ];
 
-        // Sorting fields
-        if (isset($_POST["sort"]) && $_POST["sort"]) {
-            $sorts = [
-                "price_asc" => [
-                    "order" => "ASC",
-                    "orderby" => "meta_value_num",
-                    "meta_key" => "price",
-                    "meta_type" => "NUMERIC",
-                ],
-                "price_desc" => [
-                    "order" => "DESC",
-                    "orderby" => "meta_value_num",
-                    "meta_key" => "price",
-                    "meta_type" => "NUMERIC",
-                ],
-                "rating_asc" => [
-                    "order" => "ASC",
-                    "orderby" => "meta_value_num",
-                    "meta_key" => "rating",
-                    "meta_type" => "NUMERIC",
-                ],
-                "rating_desc" => [
-                    "order" => "DESC",
-                    "orderby" => "meta_value_num",
-                    "meta_key" => "rating",
-                    "meta_type" => "NUMERIC",
-                ],
-                "title_asc" => ["order" => "ASC", "orderby" => "title"],
-                "title_desc" => ["order" => "DESC", "orderby" => "title"],
-                "value_asc" => [
-                    "meta_query" => [
-                        "relation" => "AND",
-                        "price" => [
-                            "compare" => "EXISTS",
-                            "key" => "price",
-                            "type" => "NUMERIC",
-                        ],
-                        "rating" => [
-                            "compare" => "EXISTS",
-                            "key" => "rating",
-                            "type" => "NUMERIC",
-                        ],
-                    ],
-                    "orderby" => ["price" => "DESC", "rating" => "ASC"],
-                ],
-                "value_desc" => [
-                    "meta_query" => [
-                        "relation" => "AND",
-                        "price" => [
-                            "compare" => "EXISTS",
-                            "key" => "price",
-                            "type" => "NUMERIC",
-                        ],
-                        "rating" => [
-                            "compare" => "EXISTS",
-                            "key" => "rating",
-                            "type" => "NUMERIC",
-                        ],
-                    ],
-                    "orderby" => ["price" => "ASC", "rating" => "DESC"],
-                ],
-                "visitor_rating_asc" => [
-                    "order" => "ASC",
-                    "orderby" => "meta_value_num",
-                    "meta_key" => "visitors_rating",
-                    "meta_type" => "NUMERIC",
-                ],
-                "visitor_rating_desc" => [
-                    "order" => "DESC",
-                    "orderby" => "meta_value_num",
-                    "meta_key" => "visitors_rating",
-                    "meta_type" => "NUMERIC",
-                ],
-            ];
+        $page = intval($this->input("page"));
 
-            foreach ($sorts as $sort => $properties) {
-                if ($_POST["sort"] == $sort) {
-                    $args = wp_parse_args($properties, $args);
-                }
-            }
-        }
-
-        if (isset($_POST["page"])) {
-            $args["paged"] = intval($_POST["page"]);
+        if ($page > 1) {
+            $args["paged"] = $page;
         }
 
         // Our minimum and maximum prices
-        if (isset($_POST["price_min"]) && $_POST["price_min"]) {
-            $args["meta_query"]["prices"]["compare"] = ">=";
-            $args["meta_query"]["prices"]["key"] = "price";
-            $args["meta_query"]["prices"]["type"] = "NUMERIC";
-            $args["meta_query"]["prices"]["value"] = intval(
-                $_POST["price_min"],
-            );
-        }
+        $price_min = $this->input("price_min");
+        $price_max = $this->input("price_max");
+        $price_min = is_numeric($price_min) && floatval($price_min) > 0 ? floatval($price_min) : false;
+        $price_max = is_numeric($price_max) && floatval($price_max) > 0 ? floatval($price_max) : false;
 
-        if (isset($_POST["price_max"]) && $_POST["price_max"]) {
-            $args["meta_query"]["prices"]["compare"] = "<=";
-            $args["meta_query"]["prices"]["key"] = "price";
-            $args["meta_query"]["prices"]["type"] = "NUMERIC";
-            $args["meta_query"]["prices"]["value"] = intval(
-                $_POST["price_max"],
-            );
-        }
-
-        if (
-            isset($_POST["price_min"]) &&
-            $_POST["price_min"] &&
-            isset($_POST["price_max"]) &&
-            $_POST["price_max"]
-        ) {
-            $args["meta_query"]["prices"]["compare"] = "BETWEEN";
-            $args["meta_query"]["prices"]["key"] = "price";
-            $args["meta_query"]["prices"]["type"] = "NUMERIC";
-            $args["meta_query"]["prices"]["value"] = [
-                intval($_POST["price_min"]),
-                intval($_POST["price_max"]),
+        if ($price_min !== false && $price_max !== false) {
+            $args["meta_query"]["prices"] = [
+                "compare" => "BETWEEN",
+                "key" => "price",
+                "type" => "DECIMAL(10,2)",
+                "value" => [min($price_min, $price_max), max($price_min, $price_max)],
+            ];
+        } elseif ($price_min !== false || $price_max !== false) {
+            $args["meta_query"]["prices"] = [
+                "compare" => $price_min !== false ? ">=" : "<=",
+                "key" => "price",
+                "type" => "DECIMAL(10,2)",
+                "value" => $price_min !== false ? $price_min : $price_max,
             ];
         }
 
         // Manual Rating
-        if (isset($_POST["rating"]) && $_POST["rating"]) {
-            $options = wf_get_data();
-            $compare =
-                $options["rating_maximum"] == $_POST["rating"] ? "=" : ">=";
+        $rating = $this->input("rating");
 
-            $args["meta_query"][] = [
-                "compare" => $compare,
-                "key" => "rating",
-                "type" => "NUMERIC",
-                "value" => intval($_POST["rating"]),
-            ];
+        if ($rating) {
+            $maximum = isset($this->options["rating_maximum"]) && floatval($this->options["rating_maximum"]) > 0 ? floatval($this->options["rating_maximum"]) : 5;
+            $smileys = ["frown" => 0, "meh" => 0.34, "smile" => 0.68]; // The thresholds used for smileys by the rating component
+
+            if (isset($smileys[$rating])) {
+                $value = round($smileys[$rating] * $maximum, 2);
+                $compare = ">=";
+            } else {
+                $value = min(floatval($rating), $maximum);
+                $compare = $value >= $maximum ? "=" : ">=";
+            }
+
+            if ($value > 0) {
+                $args["meta_query"][] = [
+                    "compare" => $compare,
+                    "key" => "rating",
+                    "type" => "DECIMAL(10,2)",
+                    "value" => $value,
+                ];
+            }
         }
 
-        // SManual earch fields
-        if (isset($_POST["search"]) && $_POST["search"]) {
-            $args["s"] = sanitize_text_field($_POST["search"]);
+        // Search fields, also used by ElasticPress
+        $search = $this->input("search");
+
+        if ($search) {
+            $args["s"] = $search;
             $args["search_fields"] = [
                 "meta" => [
                     "advantages",
@@ -289,24 +213,31 @@ class Ajax extends Base
         }
 
         // Taxonomy terms or category archive
-        if (isset($_POST["term"]) && $_POST["term"]) {
+        $term = absint($this->input("term"));
+        $category = absint($this->input("category"));
+
+        if ($term || $category) {
             $args["tax_query"][] = [
                 "taxonomy" => "reviews_category",
-                "terms" => [intval($_POST["term"])],
+                "terms" => [$term ? $term : $category],
             ];
-        } else {
-            if (isset($_POST["category"]) && $_POST["category"]) {
-                $args["tax_query"][] = [
-                    "taxonomy" => "reviews_category",
-                    "terms" => [intval($_POST["category"])],
-                ];
-            }
         }
 
-        // Do our query
-        $posts = get_posts(wp_parse_args(["posts_per_page" => -1], $args));
+        // Sorting, after the meta queries so these are merged
+        $sort = $this->input("sort");
+
+        if ($sort) {
+            $args = wfr_sorting_arguments($args, $sort);
+        }
+
+        // The ids of all matching reviews, used by charts that follow the filter
+        $posts = array_map("intval", get_posts(wp_parse_args(["fields" => "ids", "posts_per_page" => 500, "paged" => 1, "no_found_rows" => true], $args)));
+
         $reviews = new Views\Components\Reviews([
-            "attributes" => ["class" => "archive-posts wfr-reviews-component"],
+            "attributes" => [
+                "class" => "archive-posts wfr-reviews-component",
+                "data" => ["id" => preg_replace("/[^A-Za-z0-9_-]/", "", (string) $this->input("target")) ?: "wfr-reviews-component"],
+            ],
             "query_args" => $args,
         ]);
 

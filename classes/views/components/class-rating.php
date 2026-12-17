@@ -2,8 +2,6 @@
 /**
  * Displays our rating in a distinct style,
  * such as stars, bars, circles, numbers, smileys, percentages
- * 
- * // @todo support for user reviews within comments
  */
 namespace Waterfall_Reviews\Views\Components;
 
@@ -12,10 +10,73 @@ defined( 'ABSPATH' ) or die( 'Go eat veggies!' );
 class Rating extends Component {
 
     /**
+     * The block settings
+     * @access public
+     */
+    public static $block = [
+        'title'         => 'Review Rating',
+        'description'   => 'Displays the overall, visitor or criteria ratings of a review.',
+        'icon'          => 'star-half',
+        'keywords'      => ['rating', 'score', 'stars', 'criteria', 'review']
+    ];
+
+    /**
+     * The supported rating styles
+     */
+    const STYLES = ['stars', 'bars', 'circles', 'numbers', 'smileys', 'percentages'];
+
+    /**
+     * The supported rating sources
+     */
+    const SOURCES = ['overall', 'users', 'criteria'];
+
+    /**
+     * The attributes for blocks and widgets
+     *
+     * @return array
+     */
+    public static function get_atts() {
+        return [
+            'id'        => ['type' => 'integer', 'default' => 0, 'min' => 0],                                     // The review, defaults to the current post
+            'source'    => ['type' => 'array', 'default' => ['overall'], 'items' => 'key'],                       // Any of overall, users and criteria
+            'criteria'  => ['type' => 'array', 'default' => [], 'items' => 'key'],                                // Limits the criteria to these criteria keys
+            'names'     => ['type' => 'boolean', 'default' => true],                                              // Displays the names of ratings
+            'style'     => ['type' => 'string', 'default' => '', 'enum' => array_merge([''], self::STYLES)],      // Defaults to the style in the options
+            'schema'    => ['type' => 'string', 'default' => '', 'enum' => ['', 'aggregate', 'review']],         // Off by default, as the review template already adds schema
+            'nothing'   => ['type' => 'string', 'default' => '']                                                  // Text if no ratings are found
+        ];
+    }
+
+    /**
+     * Converts the attributes into parameters
+     *
+     * @param array $attributes The sanitized attributes
+     * @return array
+     */
+    protected static function attributes_to_params( $attributes ) {
+
+        $attributes['source'] = array_values( array_intersect($attributes['source'], self::SOURCES) );
+        $attributes['schema'] = $attributes['schema'] ? $attributes['schema'] : false;
+
+        if( ! $attributes['source'] ) {
+            $attributes['source'] = ['overall'];
+        }
+
+        foreach( ['style', 'nothing'] as $key ) {
+            if( $attributes[$key] === '' ) {
+                unset($attributes[$key]);
+            }
+        }
+
+        return $attributes;
+
+    }
+
+    /**
      * Set up our component
      */
     protected function initialize() {
-        
+
         // Our default parameters
         $this->params   = wp_parse_args( $this->params, [
             'author'        => '',
@@ -34,11 +95,13 @@ class Rating extends Component {
 
         // Define our post id
         if( ! $this->params['id'] ) {
-            global $post;
-            $this->params['id'] = is_numeric($post) ? $post : $post->ID;
-        }        
+            $this->params['id'] = $this->current_post_id();
+        }
 
-        $this->template = 'rating';      
+        // Prevents divisions by zero
+        $this->params['max'] = floatval($this->params['max']) > 0 ? floatval($this->params['max']) : 5;
+
+        $this->template = 'rating';
 
     }
 
@@ -47,19 +110,24 @@ class Rating extends Component {
      */
     protected function query() {
 
+        // Without a review or custom values, there is nothing to rate
+        if( ! $this->params['id'] && ! $this->params['values'] ) {
+            return;
+        }
+
+        $schema = in_array($this->params['schema'], ['aggregate', 'review'], true) ? $this->params['schema'] : false;
+
         // Our parameters equal our props in this case
         $this->props            = $this->params;
-        $this->props['names']   = $this->params['names'];
-        $this->props['nothing'] = $this->params['nothing'];
         $this->props['ratings'] = [];
-        $this->props['schema']  = $this->params['schema'] ? 'itemprop="' . $this->params['schema'] . 'Rating" itemscope="itemscope" itemtype="http://schema.org/' . str_replace('review', '', $this->params['schema']) . 'Rating"' : '';
+        $this->props['schema']  = $schema ? 'itemprop="' . $schema . 'Rating" itemscope="itemscope" itemtype="http://schema.org/' . ( $schema === 'aggregate' ? 'Aggregate' : '' ) . 'Rating"' : '';
 
         // Set-up our overall rating values
-        if( in_array('overall', $this->params['source']) ) {
+        if( in_array('overall', (array) $this->params['source']) ) {
 
             // Determine our rating count
-            if( isset($this->options['rating_visitors']) && $this->options['rating_visitors'] == true ) {
-                $count = get_comments_number($this->params['id']) + 1 - count( get_comments(['post_id' => $this->params['id'], 'meta_key' => 'rating_not_counted', 'meta_value' => true]) ); 
+            if( $this->params['id'] && isset($this->options['rating_visitors']) && $this->options['rating_visitors'] ) {
+                $count = get_comments_number($this->params['id']) + 1 - count( get_comments(['fields' => 'ids', 'post_id' => $this->params['id'], 'meta_key' => 'rating_not_counted', 'meta_value' => true]) );
             } else {
                 $count = 1;
             }
@@ -67,49 +135,51 @@ class Rating extends Component {
             $this->props['ratings'][] = [
                 'count'     => $count,
                 'name'      => __('Overall', 'wfr'),
-                'source'    => 'overall',  
+                'source'    => 'overall',
                 'value'     => isset($this->params['values']['overall']) ? $this->params['values']['overall'] : get_post_meta( $this->params['id'], 'rating', true)
             ];
 
         }
 
         // Set-up our users rating criteria
-        if( in_array('users', $this->params['source']) ) {
+        if( in_array('users', (array) $this->params['source']) ) {
             $this->props['ratings'][] = [
                 'name'      => __('User Rating', 'wfr'),
-                'source'    => 'users',               
+                'source'    => 'users',
                 'value'     => isset($this->params['values']['users']) ? $this->params['values']['users'] : get_post_meta( $this->params['id'], 'visitors_rating', true)
             ];
-        }        
+        }
 
         // Set-up our criteria ratings
-        if( in_array('criteria', $this->params['source']) ) {
+        if( in_array('criteria', (array) $this->params['source']) && isset($this->options['rating_criteria']) && is_array($this->options['rating_criteria']) ) {
 
             foreach( $this->options['rating_criteria'] as $criteria ) {
-                        
+
                 // Bail out if there is no name
                 if( ! isset($criteria['name']) || ! $criteria['name'] ) {
                     continue;
                 }
 
                 // Our criteria key
-                $key = isset($criteria['key']) && $criteria['key'] ? sanitize_key($criteria['key']) : sanitize_key($criteria['name']);
+                $key = wfr_get_item_key($criteria);
 
                 // Only show the rating for a certain criteria
-                if( $this->params['criteria'] && ! in_array($key, $this->params['criteria']) ) {
+                if( $this->params['criteria'] && ! in_array($key, (array) $this->params['criteria']) ) {
                     continue;
                 }
 
                 $this->props['ratings'][] = [
                     'name'      => $criteria['name'],
-                    'source'    => 'criteria',  
+                    'source'    => 'criteria',
                     'value'     => isset($this->params['values'][$key]) ? $this->params['values'][$key] : get_post_meta( $this->params['id'], $key . '_rating', true)
                 ];
-            
+
             }
 
         }
 
+        $item   = $this->params['id'] ? get_post_meta( $this->params['id'], 'reviewed_item', true ) : '';
+        $color  = $this->get_color();
 
         /**
          * Define the display of our styles
@@ -118,21 +188,20 @@ class Rating extends Component {
         foreach( $this->props['ratings'] as $key => $rating ) {
 
             // Only display rating if we have values
-            if( ! $rating['value'] ) {
+            if( ! is_numeric($rating['value']) || ! floatval($rating['value']) ) {
                 unset($this->props['ratings'][$key]);
                 continue;
             }
 
             $rating['author']   = $this->params['author'];
             $rating['display']  = '';
-            $rating['item']     = get_post_meta( $this->params['id'], 'reviewed_item', true );
-            $rating['value']    = $rating['value'] ? $rating['value'] : 0;
-   
-            $setting            = wf_get_data('colors', 'rating_color');
-            $color              = $setting ? $setting : '#FD4A5B';            
+            $rating['item']     = $item;
+            $rating['value']    = floatval($rating['value']);
+            $value              = round( $rating['value'], 1 );
+            $max                = $this->params['max'];
 
             switch( $this->params['style'] ) {
-                
+
                 // Star rating
                 case 'stars':
 
@@ -141,64 +210,86 @@ class Rating extends Component {
 
                     $fullStars  = $fraction >= 0.75 ? round( $rating['value'] ) : $floor;
                     $halfStars  = $fraction < 0.75 && $fraction > 0.25 ? 1 : 0;
-                    $emptyStars = $this->params['max'] - $fullStars - $halfStars;
+                    $emptyStars = $max - $fullStars - $halfStars;
 
                     for($i = 1; $i <= $fullStars; $i++) {
                         $rating['display'] .= '<i class="fa fa-star"></i>';
                     }
-                
+
                     if( $halfStars ) {
                         $rating['display'] .= '<i class="fa fa-star-half-o"></i>';
                     }
-                
+
                     for( $i = 1; $i <= $emptyStars; $i++ ) {
                         $rating['display'] .= '<i class="fa fa-star-o"></i>';
-                    }                    
+                    }
 
                     break;
 
                 // Colored bar rating
                 case 'bars':
-                    $rating['display']  = '<strong>' . $rating['value'] . '/' . $this->params['max'] . '</strong><span class="wfr-rating-bars"><span style="background-color: ' . $color . '; width:' . ($rating['value']/$this->params['max']) * 100 . '%"></span></span>';
-                    break;  
-                    
+                    $width              = min( 100, max( 0, ($rating['value']/$max) * 100 ) );
+                    $rating['display']  = '<strong>' . esc_html( $value . '/' . $max ) . '</strong><span class="wfr-rating-bars"><span style="background-color: ' . esc_attr($color) . '; width:' . esc_attr($width) . '%"></span></span>';
+                    break;
+
                 // Circles with lines rating
                 case 'circles':
 
-                    $degrees            = intval( ($rating['value']/$this->params['max']) * 360);
+                    $degrees            = intval( min( 1, max( 0, $rating['value']/$max ) ) * 360 );
 
                     $background         = $degrees >= 180 ? 'linear-gradient(90deg, ' . $color . ' 50%, transparent 50% ),' : 'linear-gradient(90deg, transparent 50%, white 50% ),';
                     $background        .= 'linear-gradient(' . (270 - $degrees) . 'deg, ' . $color . ' 50%, transparent 50% )';
-                    $rating['display']  = '<span class="wfr-rating-circle" style="background-image: ' . $background . '"><strong>' . $rating['value'] . '</strong></span>';
-                    break;    
-                    
+                    $rating['display']  = '<span class="wfr-rating-circle" style="background-image: ' . esc_attr($background) . '"><strong>' . esc_html($value) . '</strong></span>';
+                    break;
+
                 // Plain numbers
                 case 'numbers':
-                    $rating['display'] = '<strong>' . round( $rating['value'], 1 ) . '/' . $this->params['max'] . '</strong>';
-                    break;  
-                    
+                    $rating['display'] = '<strong>' . esc_html( $value . '/' . $max ) . '</strong>';
+                    break;
+
                 // Smileys
                 case 'smileys':
-                    $fraction = $rating['value']/$this->params['max'];
+                    $fraction = $rating['value']/$max;
                     if( $fraction <= 0.33 ) {
                         $rating['display'] = '<i class="fa fa-frown-o"></i>';
                     } elseif( $fraction <= 0.67 ) {
                         $rating['display'] = '<i class="fa fa-meh-o"></i>';
-                    } elseif( $fraction <= 1) {
+                    } else {
                         $rating['display'] = '<i class="fa fa-smile-o"></i>';
                     }
-                    break;    
-                    
-                // Numbers
+                    break;
+
+                // Percentages
                 case 'percentages':
-                    $rating['display'] = '<strong>' . intval( ($rating['value']/$this->params['max']) * 100 ) . '%' . '</strong>';
-                    break;                    
+                    $rating['display'] = '<strong>' . intval( ($rating['value']/$max) * 100 ) . '%' . '</strong>';
+                    break;
+
+                // Without a (valid) style, we show the plain number
+                default:
+                    $rating['display'] = '<strong>' . esc_html( $value . '/' . $max ) . '</strong>';
             }
 
             $this->props['ratings'][$key] = $rating;
 
         }
-   
-    }  
+
+    }
+
+    /**
+     * Returns the rating color from the customizer, when it is a safe css color value
+     *
+     * @return string The color
+     */
+    private function get_color() {
+
+        $setting = wf_get_data('colors', 'rating_color');
+
+        if( is_string($setting) && preg_match('/^(#[0-9a-fA-F]{3,8}|[a-zA-Z]+|(rgb|rgba|hsl|hsla)\([0-9.,%\s]+\))$/', trim($setting)) ) {
+            return trim($setting);
+        }
+
+        return '#FD4A5B';
+
+    }
 
 }

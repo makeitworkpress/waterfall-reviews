@@ -46,14 +46,14 @@ trait Widget {
 
                     $form   = '<select class="widefat" id="' . $id . '" name="' . $name . '">';
                     foreach( $field['options'] as $key => $label ) {
-                        $form .= '<option value="' . $key . '"'. selected( $value, $key, false ) . '>' . $label . '</option>';
+                        $form .= '<option value="' . esc_attr($key) . '"'. selected( $value, $key, false ) . '>' . esc_html($label) . '</option>';
                     }
                     $form  .= '</select>';
                     break;           
             }
 
             // Form fields
-            $label = '<label for="' . $id  . '">' . esc_attr($field['label']) . '</label>';
+            $label = '<label for="' . $id  . '">' . esc_html($field['label']) . '</label>';
             $form  = in_array($field['type'], ['checkbox']) ? $form . $label : $label . $form;
             
             echo '<p>' . $form . '</p>';
@@ -91,7 +91,7 @@ trait Widget {
                     $values[$field['id']] = true;
                     break;             
                 case 'input':
-                    $values[$field['id']] = strip_tags($input[$field['id']]);
+                    $values[$field['id']] = sanitize_text_field($input[$field['id']]);
                     break;
                 case 'number': 
                     $values[$field['id']] = intval($input[$field['id']]);
@@ -100,7 +100,7 @@ trait Widget {
                     $values[$field['id']] = sanitize_key($input[$field['id']]);
                     break; 
                 default:
-                    $values[$field['id']] = strip_tags($input[$field['id']]);          
+                    $values[$field['id']] = sanitize_text_field($input[$field['id']]);
             }            
                         
         }
@@ -118,7 +118,7 @@ trait Widget {
     public function title_display( $args, $instance ) {
 
 		if ( ! empty( $instance['title'] ) ) {
-			echo $args['before_title'] . apply_filters( 'widget_title', $instance['title'] ) . $args['after_title'];
+			echo $args['before_title'] . esc_html( apply_filters( 'widget_title', $instance['title'], $instance, $this->id_base ) ) . $args['after_title'];
         }
         
     }    

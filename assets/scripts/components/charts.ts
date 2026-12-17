@@ -31,8 +31,11 @@ class Charts {
     /** Chart data, keyed by container id. */
     private data: Record<string, ChartPayload> = {};
 
-    /** Latest filtered posts, populated by the filter component. */
-    public posts: unknown = null;
+    /**
+     * The review ids a chart is limited to, keyed by container id. Set by the filter component,
+     * so the chart keeps following the filter when another chart metric is selected.
+     */
+    private filtered: Record<string, number[]> = {};
 
     public initialize(): void {
         // Initial set-up for every chart on the page.
@@ -108,8 +111,9 @@ class Charts {
      * Creates our form listener - upon changes it will load a new chart.
      *
      * @param selector The select element defining the context of our chart.
+     * @param posts    The filtered review ids, if the chart follows a filter.
      */
-    public listener(selector: HTMLSelectElement | null): void {
+    public listener(selector: HTMLSelectElement | null, posts?: number[]): void {
         // A key should be defined.
         if (!selector || !selector.value) {
             return;
@@ -125,11 +129,34 @@ class Charts {
         const id = container.id;
         const weight = container.querySelector<HTMLElement>('.wfr-charts-weight');
 
+        if (Array.isArray(posts)) {
+            // Respect the reviews the chart itself is limited to.
+            const own = (chartSelector?.dataset.include ?? '')
+                .split(',')
+                .map((post) => parseInt(post, 10))
+                .filter((post) => post > 0);
+
+            this.filtered[id] = posts.filter(
+                (post) => Number.isInteger(post) && post > 0 && (own.length === 0 || own.includes(post)),
+            );
+        }
+
+        const filtered = this.filtered[id];
+
         // Reset and hide the weighted display.
         if (weight) {
             weight.querySelector('.wfr-charts-normal')?.classList.add('active');
             weight.querySelector('.wfr-charts-weighted')?.classList.remove('active');
             hide(weight);
+        }
+
+        // Nothing matched the filter, so there is nothing to chart.
+        if (filtered && filtered.length === 0) {
+            this.data[id] = emptyPayload();
+            if (canvas) {
+                this.renderChart(this.data[id].normal, canvas, id);
+            }
+            return;
         }
 
         void ajax({
@@ -143,7 +170,7 @@ class Charts {
                 action: 'get_chart_data',
                 categories: chartSelector?.dataset.categories,
                 key: selector.value,
-                include: chartSelector?.dataset.include,
+                include: filtered ? filtered.join(',') : chartSelector?.dataset.include,
                 tags: chartSelector?.dataset.tags,
             },
             success: (response) => {

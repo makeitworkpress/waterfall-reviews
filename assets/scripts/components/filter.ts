@@ -50,6 +50,7 @@ class Filter {
         data.append('action', 'filter_reviews');
 
         const target = form.dataset.target ?? '';
+        data.append('target', target);
 
         // We're viewing a review category page.
         const category = form.dataset.category;
@@ -67,12 +68,12 @@ class Filter {
         return ajax({
             beforeSend: () => {
                 document
-                    .querySelector(`div[data-id="${target}"]`)
+                    .querySelector(`div[data-id="${CSS.escape(target)}"]`)
                     ?.classList.add('components-loading');
             },
             complete: () => {
                 document
-                    .querySelector(`div[data-id="${target}"]`)
+                    .querySelector(`div[data-id="${CSS.escape(target)}"]`)
                     ?.classList.remove('components-loading');
             },
             data,
@@ -115,13 +116,12 @@ class Filter {
                 if (typeof response.data.posts !== 'undefined') {
                     const select =
                         document
-                            .querySelector(`div[data-id="${target}"]`)
+                            .querySelector(`div[data-id="${CSS.escape(target)}"]`)
                             ?.closest('.atom-tabs-content')
                             ?.querySelector<HTMLSelectElement>('.wfr-chart-selector select') ??
                         null;
 
-                    charts.posts = response.data.posts;
-                    charts.listener(select);
+                    charts.listener(select, response.data.posts as number[]);
                 }
             },
         });
@@ -135,10 +135,10 @@ class Filter {
      * @param append Appends the posts instead of replacing the container.
      */
     private applyResults(target: string, html: string, append: boolean): HTMLElement | null {
-        const container = document.querySelector<HTMLElement>(`div[data-id="${target}"]`);
+        const container = document.querySelector<HTMLElement>(`div[data-id="${CSS.escape(target)}"]`);
         const incoming = new DOMParser()
             .parseFromString(html, 'text/html')
-            .querySelector<HTMLElement>(`div[data-id="${target}"]`);
+            .querySelector<HTMLElement>(`div[data-id="${CSS.escape(target)}"]`);
 
         if (!container || !incoming) {
             return null;
@@ -215,7 +215,7 @@ class Filter {
                 return;
             }
 
-            const current = document.querySelector<HTMLElement>(`div[data-id="${target}"]`);
+            const current = document.querySelector<HTMLElement>(`div[data-id="${CSS.escape(target)}"]`);
             if (!current || window.innerHeight < current.getBoundingClientRect().bottom) {
                 return;
             }

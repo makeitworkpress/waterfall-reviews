@@ -2,6 +2,9 @@ import esbuild from 'esbuild';
 import less from 'less';
 import fs from 'fs';
 import path from 'path';
+import { fileURLToPath } from 'url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 /**
  * esbuild plugin that compiles LESS files to CSS.
@@ -72,13 +75,72 @@ const jsConfig = {
     logLevel: 'info',
 };
 
+/**
+ * Block editor scripts, following the approach of WP Components.
+ *
+ * Each assets/scripts/blocks/{name}/edit.tsx becomes assets/js/blocks/wfr-{name}-edit.min.js.
+ * The entry is a generated (virtual) module, which registers the block on the client as wfr/{name}.
+ * The block settings (title, attributes, category...) are registered in PHP (Views\Blocks) and merged in by WordPress.
+ */
+const blocksDir = path.resolve(__dirname, 'assets/scripts/blocks');
+const blockNames = fs.existsSync(blocksDir)
+    ? fs
+          .readdirSync(blocksDir, { withFileTypes: true })
+          .filter((entry) => entry.isDirectory() && fs.existsSync(path.join(blocksDir, entry.name, 'edit.tsx')))
+          .map((entry) => entry.name)
+          .sort()
+    : [];
+
+const blockEntryPlugin = {
+    name: 'wfr-block-entry',
+    setup(build) {
+        build.onResolve({ filter: /^wfr-block:/ }, (args) => ({
+            path: args.path.replace('wfr-block:', ''),
+            namespace: 'wfr-block',
+        }));
+
+        build.onLoad({ filter: /.*/, namespace: 'wfr-block' }, (args) => {
+            const file = path.join(blocksDir, args.path, 'edit.tsx');
+            return {
+                contents: [
+                    `import Edit from ${JSON.stringify(file)};`,
+                    `const { registerBlockType, getBlockType } = window.wp.blocks;`,
+                    `if (!getBlockType("wfr/${args.path}")) {`,
+                    `  registerBlockType("wfr/${args.path}", { edit: Edit, save: () => null });`,
+                    `}`,
+                ].join('\n'),
+                loader: 'tsx',
+                resolveDir: __dirname,
+                watchFiles: [file],
+            };
+        });
+    },
+};
+
+/** @type {import('esbuild').BuildOptions} */
+const blocksConfig = {
+    entryPoints: blockNames.map((name) => ({ in: `wfr-block:${name}`, out: `wfr-${name}-edit.min` })),
+    outdir: 'assets/js/blocks',
+    bundle: true,
+    minify: true,
+    target: ['es2018'],
+    jsx: 'transform',
+    jsxFactory: 'wp.element.createElement',
+    jsxFragment: 'wp.element.Fragment',
+    // WordPress packages and React are provided by WordPress as the window.wp globals
+    external: ['react', 'react-dom', 'react/jsx-runtime', 'react/jsx-dev-runtime', '@wordpress/*'],
+    plugins: [blockEntryPlugin],
+    logLevel: 'info',
+};
+
 if (isWatch) {
-    const [cssCtx, jsCtx] = await Promise.all([
+    const contexts = await Promise.all([
         esbuild.context(cssConfig),
         esbuild.context(jsConfig),
+        esbuild.context(blocksConfig),
     ]);
-    await Promise.all([cssCtx.watch(), jsCtx.watch()]);
+    await Promise.all(contexts.map((context) => context.watch()));
     console.log('\n👀  Watching for changes in assets/less/ and assets/scripts/ …\n');
 } else {
-    await Promise.all([esbuild.build(cssConfig), esbuild.build(jsConfig)]);
+    await Promise.all([esbuild.build(cssConfig), esbuild.build(jsConfig), esbuild.build(blocksConfig)]);
 }

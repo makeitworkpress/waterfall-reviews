@@ -11,6 +11,17 @@ defined( 'ABSPATH' ) or die( 'Go eat veggies!' );
 class Reviews extends Component {
 
     /**
+     * The block settings
+     * @access public
+     */
+    public static $block = [
+        'title'         => 'Reviews',
+        'description'   => 'Displays a grid or list of reviews.',
+        'icon'          => 'star-filled',
+        'keywords'      => ['reviews', 'grid', 'list', 'posts']
+    ];
+
+    /**
      * Contains our reviews
      * @access public
      */
@@ -23,12 +34,135 @@ class Reviews extends Component {
     public $arguments;
 
     /**
+     * The attributes for blocks, widgets and the shortcode. These are converted into the parameters of the component.
+     *
+     * @return array
+     */
+    public static function get_atts() {
+        return [
+            // Query
+            'number'        => ['type' => 'integer', 'default' => 3, 'min' => 1, 'max' => 100],
+            'offset'        => ['type' => 'integer', 'default' => 0, 'min' => 0],
+            'sort'          => ['type' => 'string', 'default' => 'date_desc', 'enum' => array_keys( wfr_get_sorting_arguments() )],
+            'categories'    => ['type' => 'array', 'default' => [], 'items' => 'integer'],
+            'tags'          => ['type' => 'array', 'default' => [], 'items' => 'integer'],
+            'include'       => ['type' => 'array', 'default' => [], 'items' => 'integer'],
+            'exclude'       => ['type' => 'array', 'default' => [], 'items' => 'integer'],
+            'pagination'    => ['type' => 'boolean', 'default' => false],
+            // Display
+            'view'          => ['type' => 'string', 'default' => 'grid', 'format' => 'key'],      // See wf_get_grid_options()
+            'grid'          => ['type' => 'string', 'default' => 'third', 'format' => 'key'],     // See wf_get_column_options()
+            'title'         => ['type' => 'string', 'default' => 'h3', 'enum' => ['h2', 'h3', 'h4', 'h5']],
+            'height'        => ['type' => 'integer', 'default' => 0, 'min' => 0, 'max' => 2000], // Minimum height in pixels
+            'target'        => ['type' => 'string', 'default' => 'wfr-reviews-component', 'format' => 'key'], // The id a filter can target
+            // Elements
+            'button'        => ['type' => 'string', 'default' => ''],                             // Button label, the button is hidden if empty
+            'excerpt'       => ['type' => 'boolean', 'default' => false],
+            'price'         => ['type' => 'boolean', 'default' => true],
+            'price_button'  => ['type' => 'string', 'default' => ''],                             // Price button label, the button is hidden if empty
+            'rating'        => ['type' => 'boolean', 'default' => true],
+            'summary'       => ['type' => 'boolean', 'default' => false],
+            // Image
+            'image'         => ['type' => 'boolean', 'default' => true],
+            'featured'      => ['type' => 'string', 'default' => 'standard', 'enum' => ['standard', 'logo']],
+            'image_enlarge' => ['type' => 'boolean', 'default' => true],
+            'image_float'   => ['type' => 'string', 'default' => 'none', 'format' => 'key'],      // See wf_get_float_options()
+            'image_size'    => ['type' => 'string', 'default' => 'square-ld', 'format' => 'key']  // See wf_get_image_sizes()
+        ];
+    }
+
+    /**
+     * Converts the flat attributes from blocks, widgets and shortcodes into the parameters of the component
+     *
+     * @param array $attributes The sanitized attributes
+     * @return array The parameters
+     */
+    protected static function attributes_to_params( $attributes ) {
+
+        $a      = $attributes;
+        $target = $a['target'] ? $a['target'] : 'wfr-reviews-component';
+
+        $args   = [
+            'attributes'        => ['class' => 'wfr-reviews-component', 'data' => ['id' => $target]],
+            'button'            => $a['button'] !== '',
+            'button_label'      => $a['button'],
+            'post_properties'   => [
+                'content_atoms' => $a['excerpt'] ? ['content' => ['atom' => 'content', 'properties' => ['type' => 'excerpt']]] : [],
+                'grid'          => $a['grid'],
+                'header_atoms'  => [
+                    'title'     => [
+                        'atom'          => 'title',
+                        'properties'    => ['attributes' => ['itemprop' => 'name headline', 'class' => 'entry-title'], 'tag' => $a['title'], 'link' => 'post']
+                    ]
+                ],
+                // False instead of an empty array, as empty arrays are merged with the defaults
+                'image'         => $a['image'] ? [
+                    'attributes'    => ['class' => 'entry-image'],
+                    'enlarge'       => $a['image_enlarge'],
+                    'float'         => $a['image_float'],
+                    'link'          => 'post',
+                    'size'          => $a['image_size'] ? $a['image_size'] : 'square-ld'
+                ] : false
+            ],
+            'featured'          => $a['featured'],
+            'pagination'        => $a['pagination'] ? ['type' => 'numbers'] : false,
+            'price'             => $a['price'],
+            'price_button'      => $a['price_button'],
+            'rating'            => $a['rating'],
+            'summary'           => $a['summary'],
+            'query_args'        => [
+                'offset'            => $a['offset'],
+                'posts_per_page'    => $a['number']
+            ],
+            'view'              => $a['view']
+        ];
+
+        if( $a['height'] ) {
+            $args['post_properties']['attributes']['style'] = ['min-height' => $a['height'] . 'px'];
+        }
+
+        if( $a['categories'] ) {
+            $args['query_args']['tax_query'][]  = ['taxonomy' => 'reviews_category', 'terms' => $a['categories']];
+        }
+
+        if( $a['tags'] ) {
+            $args['query_args']['tax_query'][]  = ['taxonomy' => 'reviews_tag', 'terms' => $a['tags']];
+        }
+
+        if( $a['exclude'] ) {
+            $args['query_args']['post__not_in'] = $a['exclude'];
+        }
+
+        if( $a['include'] ) {
+            $args['query_args']['post__in']     = $a['include'];
+        }
+
+        if( $a['sort'] ) {
+            $args['query_args']                 = wfr_sorting_arguments( $args['query_args'], $a['sort'] );
+        }
+
+        return $args;
+
+    }
+
+    /**
+     * Returns the parameters for the reviews component from flat settings, such as used by shortcodes and widgets
+     *
+     * @param array $settings The settings, as defined in get_atts()
+     * @return array The parameters for the component
+     */
+    public static function settings_to_params( $settings ) {
+        return static::attributes_to_params( static::sanitize_attributes($settings) );
+    }
+
+    /**
      * Set up our parameters
      */
     protected function initialize() {
 
         // Schema indicators
-        $no_schema = isset($this->options['scheme_post_types_disable']) && $this->options['scheme_post_types_disable'] ? $this->options['scheme_post_types_disable'] : [];
+        $no_schema  = isset($this->options['scheme_post_types_disable']) && is_array($this->options['scheme_post_types_disable']) ? $this->options['scheme_post_types_disable'] : [];
+        $scheme     = isset($this->options['review_scheme']) && $this->options['review_scheme'] ? $this->options['review_scheme'] : 'CreativeWork';
 
         // Our default parameters
         $this->params   = WP_Components\Build::multi_parse_args( $this->params, [
@@ -39,15 +173,15 @@ class Reviews extends Component {
                 'itemscope'     => '',
                 'itemtype'      => ''
             ],
-            'none'              => isset($this->layout['reviews_archive_content_none']) ? $this->layout['reviews_archive_content_none'] : __('No reviews found.', 'wfr'),
+            'none'              => isset($this->layout['reviews_archive_content_none']) && $this->layout['reviews_archive_content_none'] ? $this->layout['reviews_archive_content_none'] : __('No reviews found.', 'wfr'),
             'post_properties'   => [
                 'attributes'    => [
-                    'itemprop'  => $this->options['review_scheme'] == 'BlogPosting' ? 'blogPost' : '',
-                    'itemtype'  => 'http://schema.org/' . $this->options['review_scheme'],
+                    'itemprop'  => $scheme == 'BlogPosting' ? 'blogPost' : '',
+                    'itemtype'  => 'http://schema.org/' . $scheme,
                     'style'     => ['min-height' => isset($this->layout['reviews_archive_content_height']) && $this->layout['reviews_archive_content_height'] ? $this->layout['reviews_archive_content_height'] . 'px;' : '']
 
                 ],
-                'blog_schema'   => $this->options['review_scheme'] == 'BlogPosting' ? true : false,
+                'blog_schema'   => $scheme == 'BlogPosting' ? true : false,
                 'content_atoms' => isset($this->layout['reviews_archive_content_content']) && $this->layout['reviews_archive_content_content'] == 'excerpt' ? ['content' => ['atom' => 'content', 'properties' => ['type' => 'excerpt']]] : [],
                 'footer_atoms'  => [],
                 'grid'          => isset($this->layout['reviews_archive_content_columns']) && $this->layout['reviews_archive_content_columns'] ? $this->layout['reviews_archive_content_columns'] : 'third',
@@ -97,7 +231,7 @@ class Reviews extends Component {
                 ]
             ];
 
-            if (! isset($this->layout['reviews_archive_content_meta_avatar']) || !$this->layout['reviews_archive_content_meta_avatar'] && ! isset($this->params['post_properties']['header_atoms']['author']['properties']['avatar'])) {
+            if( ! isset($this->layout['reviews_archive_content_meta_avatar']) || ! $this->layout['reviews_archive_content_meta_avatar'] ) {
                 $this->params['post_properties']['header_atoms']['author']['properties']['avatar'] = false;
             }
         }
@@ -130,7 +264,7 @@ class Reviews extends Component {
     protected function query() {
 
         // Custom image
-        if( $this->params['featured'] == 'logo' ) {
+        if( $this->params['featured'] == 'logo' && is_array($this->params['post_properties']['image']) && $this->params['post_properties']['image'] ) {
             $this->params['post_properties']['image']['image'] = 'logo'; // Looks for the image under the media meta key
         }
 
@@ -188,8 +322,8 @@ class Reviews extends Component {
 
         if( $render ) {
             WP_Components\Build::molecule('posts', $this->params, $render );
-        } elseif( ! $render ) {
-            return WP_Components\Build::molecule('posts', $this->params, $render );
+        } else {
+            return (string) WP_Components\Build::molecule('posts', $this->params, $render );
         }
 
     }
@@ -202,6 +336,7 @@ class Reviews extends Component {
             'button'        => $this->params['price_button'] ? true : false,
             'button_label'  => $this->params['price_button'],
             'names'         => false,
+            'schema'        => $this->params['schema'] ? true : false,
             'single'        => true
         ]);
         $prices->render();
