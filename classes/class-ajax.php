@@ -67,6 +67,32 @@ class Ajax extends Base
     }
 
     /**
+     * Retrieves the settings of the reviews that are targeted by a filter, as sent by the filter script.
+     * These come from the client, so only the settings of the reviews component are accepted, sanitized against its schema.
+     *
+     * @param string $target The data id of the targeted reviews
+     * @return array|false The sanitized settings, or false if none are given
+     */
+    private function reviews_settings($target)
+    {
+        if (!isset($_POST["settings"]) || !is_string($_POST["settings"]) || strlen($_POST["settings"]) > 20000) {
+            return false;
+        }
+
+        $settings = json_decode(wp_unslash($_POST["settings"]), true);
+
+        if (!is_array($settings) || !$settings) {
+            return false;
+        }
+
+        // Unknown keys are dropped and the values are validated against the attribute schema of the reviews component
+        $settings = Views\Components\Reviews::sanitize_attributes($settings);
+        $settings["target"] = $target;
+
+        return $settings;
+    }
+
+    /**
      * Retrieves the chart data for a certain meta key
      */
     public function get_chart_data()
@@ -84,6 +110,9 @@ class Ajax extends Base
         // The charts component only returns data for meta keys that can be charted
         $chart = new Views\Components\Charts($args);
         $data = $chart->get_chart_data();
+
+        // Encodes floats with their shortest representation, such as 4.2 instead of 4.2000000000000002. The request ends after sending.
+        @ini_set("serialize_precision", "-1");
 
         wp_send_json_success($data);
     }
@@ -135,6 +164,7 @@ class Ajax extends Base
         $args = [
             "ep_integrate" => true, // We support elastic search if the plugin is installed
             "fields" => "ids",
+            "has_password" => false, // Password protected reviews are not exposed through this public action
             "post_status" => "publish",
             "posts_per_page" => $number > 0 ? min($number, self::MAX_PER_PAGE) : (int) get_option("posts_per_page"),
             "post_type" => "reviews",
@@ -183,7 +213,8 @@ class Ajax extends Base
                 $compare = $value >= $maximum ? "=" : ">=";
             }
 
-            if ($value > 0) {
+            // The minimum of the rating slider (1) includes all reviews, so it does not exclude reviews without a rating
+            if ($value > 1) {
                 $args["meta_query"][] = [
                     "compare" => $compare,
                     "key" => "rating",
@@ -223,23 +254,57 @@ class Ajax extends Base
             ];
         }
 
-        // Sorting, after the meta queries so these are merged
+        $target = preg_replace("/[^A-Za-z0-9_-]/", "", (string) $this->input("target")) ?: "wfr-reviews-component";
+        $params = [
+            "attributes" => [
+                "class" => "archive-posts wfr-reviews-component",
+                "data" => ["id" => $target],
+            ],
+        ];
+
+        // The display settings of the targeted reviews block, shortcode or widget, which are used for the results
+        $settings = $this->reviews_settings($target);
         $sort = $this->input("sort");
 
+        if ($settings) {
+            $params = Views\Components\Reviews::settings_to_params($settings);
+            $query = $params["query_args"];
+
+            if ($number <= 0) {
+                $args["posts_per_page"] = $settings["number"];
+            }
+
+            // The categories and tags the reviews are limited to also limit the filtered results
+            if (isset($query["tax_query"])) {
+                $args["tax_query"] = array_merge($query["tax_query"], isset($args["tax_query"]) ? $args["tax_query"] : []);
+            }
+
+            foreach (["post__in", "post__not_in"] as $key) {
+                if (isset($query[$key])) {
+                    $args[$key] = $query[$key];
+                }
+            }
+
+            // An offset overrides the page, so the page is included in the offset
+            if ($settings["offset"] > 0) {
+                $args["offset"] = $settings["offset"] + (max(1, $page) - 1) * $args["posts_per_page"];
+                $args["wfr_offset"] = $settings["offset"];
+            }
+
+            // Without a sorting option in the filter, the sorting of the reviews is used
+            $sort = $sort ? $sort : $settings["sort"];
+        }
+
+        // Sorting, after the meta queries so these are merged
         if ($sort) {
             $args = wfr_sorting_arguments($args, $sort);
         }
 
         // The ids of all matching reviews, used by charts that follow the filter
-        $posts = array_map("intval", get_posts(wp_parse_args(["fields" => "ids", "posts_per_page" => 500, "paged" => 1, "no_found_rows" => true], $args)));
+        $posts = array_map("intval", get_posts(array_diff_key(wp_parse_args(["fields" => "ids", "posts_per_page" => 500, "paged" => 1, "no_found_rows" => true], $args), ["offset" => true])));
 
-        $reviews = new Views\Components\Reviews([
-            "attributes" => [
-                "class" => "archive-posts wfr-reviews-component",
-                "data" => ["id" => preg_replace("/[^A-Za-z0-9_-]/", "", (string) $this->input("target")) ?: "wfr-reviews-component"],
-            ],
-            "query_args" => $args,
-        ]);
+        $params["query_args"] = $args;
+        $reviews = new Views\Components\Reviews($params);
 
         // Send our filtered results
         wp_send_json_success([

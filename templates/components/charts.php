@@ -36,6 +36,6 @@ defined( 'ABSPATH' ) or die( 'Go eat veggies!' );
         </form>
     <?php } ?>
     <?php if( $charts['data'] && $charts['id'] ) { ?>
-        <script>window[<?php echo wp_json_encode('chart' . $charts['id']); ?>] = <?php echo wp_json_encode($charts['data'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;</script>
+        <script>window[<?php echo wp_json_encode('chart' . $charts['id']); ?>] = <?php echo Waterfall_Reviews\Views\Components\Charts::encode_data($charts['data'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;</script>
     <?php } ?>
 </div>

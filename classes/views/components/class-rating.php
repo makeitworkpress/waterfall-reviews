@@ -127,7 +127,8 @@ class Rating extends Component {
 
             // Determine our rating count
             if( $this->params['id'] && isset($this->options['rating_visitors']) && $this->options['rating_visitors'] ) {
-                $count = get_comments_number($this->params['id']) + 1 - count( get_comments(['fields' => 'ids', 'post_id' => $this->params['id'], 'meta_key' => 'rating_not_counted', 'meta_value' => true]) );
+                // The rating of the review and the approved comments with a rating
+                $count = 1 + (int) get_comments( ['count' => true, 'post_id' => $this->params['id'], 'status' => 'approve', 'meta_key' => 'rating', 'meta_compare' => 'EXISTS'] );
             } else {
                 $count = 1;
             }

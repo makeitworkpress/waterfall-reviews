@@ -141,9 +141,11 @@ class Prices extends Component {
             $this->props['prices'][$key] = [
                 'button'    => '',
                 'class'     => 'wfr-regular-price',
+                'code'      => wfr_get_currency_code($currency), // The ISO 4217 code used by the schema
                 'currency'  => $currency,
                 'name'      => $this->params['names'] && isset($price['name']) && $price['name'] ? $price['name'] : '',
                 'prefix'    => $prefix,
+                'schema'    => true,
                 'unit'      => $unit,
                 'value'     => $price['price']
             ];
@@ -178,9 +180,11 @@ class Prices extends Component {
                 array_unshift( $this->props['prices'], [
                     'button'   => '',
                     'class'    => 'wfr-best-price',
+                    'code'     => wfr_get_currency_code($currency),
                     'currency' => $currency,
                     'name'     => '',
                     'prefix'   => $prefix,
+                    'schema'   => false, // The best price repeats one of the offers, so it is not an offer itself
                     'unit'     => $unit,
                     'value'    => $best_price
                 ] );

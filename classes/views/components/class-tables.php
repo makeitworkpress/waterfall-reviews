@@ -151,8 +151,9 @@ class Tables extends Component {
                 $unique .= '_q' . maybe_serialize($this->params['query']);
             }
 
-            // Draft reviews may be visible to logged in users, so these are cached separately
-            $cache_key  = 'tables_fields_' . md5( $unique . wp_cache_get_last_changed('posts') . get_locale() . get_current_user_id() );
+            // Draft reviews may be visible to logged in users and password protected reviews to visitors who entered the password, so these are cached separately
+            $password   = defined('COOKIEHASH') && isset($_COOKIE['wp-postpass_' . COOKIEHASH]) && is_string($_COOKIE['wp-postpass_' . COOKIEHASH]) ? md5($_COOKIE['wp-postpass_' . COOKIEHASH]) : '';
+            $cache_key  = 'tables_fields_' . md5( $unique . wp_cache_get_last_changed('posts') . get_locale() . get_current_user_id() . $password );
             $cache      = wp_cache_get( $cache_key, 'wfr' );
 
             // We have our data cached
@@ -198,10 +199,7 @@ class Tables extends Component {
         if( $this->params['reviews'] ) {
 
             // Only reviews that are visible for the current user can be displayed, such as these requested through ajax
-            $reviews = array_filter( $this->params['reviews'], function($id) {
-                $post = get_post($id);
-                return $post && $post->post_type === 'reviews' && ( $post->post_status === 'publish' || current_user_can('read_post', $id) );
-            } );
+            $reviews = array_filter( $this->params['reviews'], [__CLASS__, 'can_display_review'] );
 
         } else {
 
@@ -218,6 +216,11 @@ class Tables extends Component {
             }
 
             $reviews = get_posts($this->params['query']);
+
+            // Password protected reviews are not displayed unless the password is entered
+            $reviews = array_filter( (array) $reviews, function($review) {
+                return self::can_display_review( is_object($review) ? $review->ID : $review );
+            } );
 
         }
 

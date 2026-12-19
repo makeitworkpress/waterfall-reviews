@@ -14,10 +14,10 @@ function wfr_get_sorting_arguments() {
     return [
         'date_asc'      => ['order' => 'ASC', 'orderby' => 'date'],
         'date_desc'     => ['order' => 'DESC', 'orderby' => 'date'],
-        'price_asc'     => ['order' => 'ASC', 'orderby' => 'meta_value_num', 'meta_key' => 'price'],
-        'price_desc'    => ['order' => 'DESC', 'orderby' => 'meta_value_num', 'meta_key' => 'price'],
-        'rating_asc'    => ['order' => 'ASC', 'orderby' => 'meta_value_num', 'meta_key' => 'rating'],
-        'rating_desc'   => ['order' => 'DESC', 'orderby' => 'meta_value_num', 'meta_key' => 'rating'],
+        'price_asc'     => wfr_get_meta_sorting_arguments( 'price', 'ASC' ),
+        'price_desc'    => wfr_get_meta_sorting_arguments( 'price', 'DESC' ),
+        'rating_asc'    => wfr_get_meta_sorting_arguments( 'rating', 'ASC' ),
+        'rating_desc'   => wfr_get_meta_sorting_arguments( 'rating', 'DESC' ),
         'title_asc'     => ['order' => 'ASC', 'orderby' => 'title'],
         'title_desc'    => ['order' => 'DESC', 'orderby' => 'title'],
         'value_asc'     => [
@@ -36,11 +36,143 @@ function wfr_get_sorting_arguments() {
             ],
             'orderby'       => ['price' => 'ASC', 'rating' => 'DESC']
         ],
-        'visitor_rating_asc'    => ['order' => 'ASC', 'orderby' => 'meta_value_num', 'meta_key' => 'visitors_rating'],
-        'visitor_rating_desc'   => ['order' => 'DESC', 'orderby' => 'meta_value_num', 'meta_key' => 'visitors_rating']
+        'visitor_rating_asc'    => wfr_get_meta_sorting_arguments( 'visitors_rating', 'ASC' ),
+        'visitor_rating_desc'   => wfr_get_meta_sorting_arguments( 'visitors_rating', 'DESC' )
     ];
 
 }
+
+/**
+ * Returns the query arguments for sorting by a numeric meta value.
+ *
+ * Sorting by meta_value_num with a meta_key would exclude reviews without the meta value. Instead, a named meta query
+ * includes reviews with and without the value, and the query is ordered by the clause that holds the value.
+ * Reviews without a value are sorted last by wfr_sort_missing_last().
+ *
+ * @param string $key   The meta key
+ * @param string $order The order, either ASC or DESC
+ *
+ * @return array The query arguments
+ */
+function wfr_get_meta_sorting_arguments( $key, $order = 'ASC' ) {
+
+    $order = strtoupper($order) === 'DESC' ? 'DESC' : 'ASC';
+
+    return [
+        'meta_query'    => [
+            'wfr_sort'  => [
+                'relation'          => 'OR',
+                'wfr_sort_exists'   => ['key' => $key, 'compare' => 'EXISTS'],
+                // A NOT EXISTS clause joins the meta value of the key itself, or nothing if the meta is missing
+                'wfr_sort_value'    => ['key' => $key, 'compare' => 'NOT EXISTS', 'type' => 'DECIMAL(20,4)']
+            ]
+        ],
+        'orderby'       => ['wfr_sort_value' => $order, 'date' => 'DESC'],
+        'wfr_sort_last' => 'wfr_sort_value'
+    ];
+
+}
+
+/**
+ * Sorts posts without a value for the meta clause given in the wfr_sort_last query argument last
+ *
+ * @param string    $orderby    The ORDER BY clause
+ * @param \WP_Query $query      The query
+ *
+ * @return string The ORDER BY clause
+ */
+function wfr_sort_missing_last( $orderby, $query ) {
+
+    $clause = $query->get('wfr_sort_last');
+
+    if( ! $clause || ! is_string($clause) || ! $orderby || ! isset($query->meta_query) || ! $query->meta_query ) {
+        return $orderby;
+    }
+
+    $clauses = $query->meta_query->get_clauses();
+
+    if( ! isset($clauses[$clause]['alias']) || ! preg_match('/^[A-Za-z0-9_]+$/', $clauses[$clause]['alias']) ) {
+        return $orderby;
+    }
+
+    $alias = $clauses[$clause]['alias'];
+
+    return "({$alias}.meta_value IS NULL OR {$alias}.meta_value = '') ASC, " . $orderby;
+
+}
+add_filter( 'posts_orderby', 'wfr_sort_missing_last', 10, 2 );
+
+/**
+ * Converts a currency, such as a currency symbol, into its ISO 4217 code, as required by schema.org.
+ * Three letter codes are returned as they are.
+ *
+ * @param string $currency The currency, such as €, $ or EUR
+ * @return string The ISO 4217 code, or an empty string if it is unknown
+ */
+function wfr_get_currency_code( $currency ) {
+
+    $currency = is_scalar($currency) ? trim( html_entity_decode( (string) $currency, ENT_QUOTES, 'UTF-8' ) ) : '';
+
+    if( preg_match('/^[A-Za-z]{3}$/', $currency) ) {
+        return strtoupper($currency);
+    }
+
+    $codes = apply_filters( 'wfr_currency_codes', [
+        '€'     => 'EUR',
+        '$'     => 'USD',
+        'US$'   => 'USD',
+        '£'     => 'GBP',
+        '¥'     => 'JPY',
+        '円'    => 'JPY',
+        '元'    => 'CNY',
+        '₹'     => 'INR',
+        '₽'     => 'RUB',
+        '₩'     => 'KRW',
+        '₺'     => 'TRY',
+        '₪'     => 'ILS',
+        '₫'     => 'VND',
+        '₱'     => 'PHP',
+        '₦'     => 'NGN',
+        '₴'     => 'UAH',
+        '฿'     => 'THB',
+        '₿'     => 'BTC',
+        'zł'    => 'PLN',
+        'kr'    => 'SEK',
+        'Kč'    => 'CZK',
+        'Fr'    => 'CHF',
+        'R$'    => 'BRL',
+        'A$'    => 'AUD',
+        'AU$'   => 'AUD',
+        'C$'    => 'CAD',
+        'CA$'   => 'CAD',
+        'NZ$'   => 'NZD',
+        'HK$'   => 'HKD',
+        'S$'    => 'SGD',
+        'MX$'   => 'MXN',
+        'R'     => 'ZAR'
+    ] );
+
+    return isset($codes[$currency]) ? $codes[$currency] : '';
+
+}
+
+/**
+ * Reviews that are skipped by an offset are not part of the paginated results, so these are subtracted from the found posts.
+ * The offset is given in the wfr_offset query argument.
+ *
+ * @param int       $found_posts    The number of found posts
+ * @param \WP_Query $query          The query
+ *
+ * @return int The number of found posts
+ */
+function wfr_offset_found_posts( $found_posts, $query ) {
+
+    $offset = absint( $query->get('wfr_offset') );
+
+    return $offset ? max( 0, (int) $found_posts - $offset ) : $found_posts;
+
+}
+add_filter( 'found_posts', 'wfr_offset_found_posts', 10, 2 );
 
 /**
  * Retrieves the correct sorting arguments

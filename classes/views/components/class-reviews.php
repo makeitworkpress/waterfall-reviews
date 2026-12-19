@@ -83,7 +83,8 @@ class Reviews extends Component {
         $target = $a['target'] ? $a['target'] : 'wfr-reviews-component';
 
         $args   = [
-            'attributes'        => ['class' => 'wfr-reviews-component', 'data' => ['id' => $target]],
+            // The settings are used by filters targeting these reviews, so filtered results keep the same display. These are sanitized again by the filter.
+            'attributes'        => ['class' => 'wfr-reviews-component', 'data' => ['id' => $target, 'settings' => (string) wp_json_encode($a)]],
             'button'            => $a['button'] !== '',
             'button_label'      => $a['button'],
             'post_properties'   => [
@@ -111,11 +112,20 @@ class Reviews extends Component {
             'rating'            => $a['rating'],
             'summary'           => $a['summary'],
             'query_args'        => [
-                'offset'            => $a['offset'],
                 'posts_per_page'    => $a['number']
             ],
             'view'              => $a['view']
         ];
+
+        /**
+         * An offset overrides the paged argument in WP_Query, so it is only set when needed.
+         * With pagination, the offset is applied to every page.
+         */
+        if( $a['offset'] > 0 ) {
+            $paged = $a['pagination'] ? self::get_current_page() : 1;
+            $args['query_args']['offset'] = $a['offset'] + ($paged - 1) * $a['number'];
+            $args['query_args']['wfr_offset'] = $a['offset']; // Corrects the number of pages, see wfr_offset_found_posts()
+        }
 
         if( $a['height'] ) {
             $args['post_properties']['attributes']['style'] = ['min-height' => $a['height'] . 'px'];
@@ -143,6 +153,15 @@ class Reviews extends Component {
 
         return $args;
 
+    }
+
+    /**
+     * Returns the current page number, as used by the pagination of the posts molecule
+     *
+     * @return int The current page
+     */
+    public static function get_current_page() {
+        return max( 1, absint(get_query_var('paged')) );
     }
 
     /**
@@ -303,11 +322,8 @@ class Reviews extends Component {
         // Adds our summary
         if( $this->params['summary'] ) {
             $this->params['post_properties']['content_atoms']['summary'] = [
-                'atom'          => 'meta',
-                'properties'    => [
-                    'attributes'  => ['itemprop' => 'description', 'class' => 'wfr-item-summary'],
-                    'key'         => 'summary',
-                ]
+                'atom'          => 'callback',
+                'properties'    => ['callback' => [$this, 'summary']]
             ];
         }
 
@@ -332,6 +348,12 @@ class Reviews extends Component {
      * Renders our prices
      */
     public function price() {
+
+        // The data of password protected reviews is only shown after entering the password
+        if( post_password_required() ) {
+            return;
+        }
+
         $prices = new Prices([
             'button'        => $this->params['price_button'] ? true : false,
             'button_label'  => $this->params['price_button'],
@@ -343,9 +365,31 @@ class Reviews extends Component {
     }
 
     /**
+     * Renders our summary
+     */
+    public function summary() {
+
+        // The data of password protected reviews is only shown after entering the password
+        if( post_password_required() ) {
+            return;
+        }
+
+        WP_Components\Build::atom( 'meta', [
+            'attributes'  => ['itemprop' => 'description', 'class' => 'wfr-item-summary'],
+            'key'         => 'summary',
+        ] );
+
+    }
+
+    /**
      * Renders our rating
      */
     public function rating() {
+
+        if( post_password_required() ) {
+            return;
+        }
+
         $rating = new Rating(['names' => false, 'schema' => $this->params['schema'] ? 'aggregate' : false]);
         $rating->render();
     }

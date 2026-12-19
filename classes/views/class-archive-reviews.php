@@ -37,10 +37,10 @@ class Archive_Reviews extends Base {
             return $types;
         }
 
-        $no_schema = isset($this->options['scheme_post_types_disable']) && $this->options['scheme_post_types_disable'] ? $this->options['scheme_post_types_disable'] : [];
+        $no_schema = isset($this->options['scheme_post_types_disable']) && is_array($this->options['scheme_post_types_disable']) ? $this->options['scheme_post_types_disable'] : [];
 
         // Schemas should not be disabled
-        if( in_array('reviews', $no_schema) ) {
+        if( in_array('reviews', $no_schema, true) ) {
             return $types;
         }
 

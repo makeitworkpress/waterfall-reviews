@@ -52,6 +52,12 @@ class Filter {
         const target = form.dataset.target ?? '';
         data.append('target', target);
 
+        // The display settings of the targeted reviews, so the results are displayed in the same way. Sanitized by the server.
+        const settings = document.querySelector<HTMLElement>(`div[data-id="${CSS.escape(target)}"]`)?.dataset.settings;
+        if (settings) {
+            data.append('settings', settings);
+        }
+
         // We're viewing a review category page.
         const category = form.dataset.category;
         if (category) {

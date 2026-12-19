@@ -163,7 +163,12 @@ class Similar extends WP_Widget {
 			$related = function_exists('ep_find_related') ? ep_find_related( $post->ID, $number ) : [];
 
 			if( $related ) {
-				$instance['query_args']['post__in']      = wfr_parse_id_list( wp_list_pluck( $related, 'ID' ) );
+				// The post__not_in argument is ignored when post__in is set, so the current review is removed here
+				$related = array_values( array_diff( wfr_parse_id_list( wp_list_pluck( $related, 'ID' ) ), [$post->ID] ) );
+			}
+
+			if( $related ) {
+				$instance['query_args']['post__in']      = $related;
 				$instance['query_args']['ep_integrate']  = true;
 			} else {
 				// Related reviews share one of the terms of this review
@@ -190,9 +195,10 @@ class Similar extends WP_Widget {
 
 		// Displays similar reviews. Returns nothing if there are no similar widgets to show.
 		} else {
-			$similar = get_post_meta($post->ID, 'similar', true);
+			// The post__not_in argument is ignored when post__in is set, so the current review is removed here
+			$similar = array_values( array_diff( wfr_parse_id_list( get_post_meta($post->ID, 'similar', true) ), [$post->ID] ) );
 			if( $similar  ) {
-				$instance['query_args']['post__in']		= wfr_parse_id_list($similar);
+				$instance['query_args']['post__in']		= $similar;
 			} else {
 				return;
 			}

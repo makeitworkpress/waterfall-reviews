@@ -18,8 +18,15 @@ class Score extends Base {
         $this->actions = [
             ['comment_post', 'save_comment', 20, 2],
             ['transition_comment_status', 'process_comment_rating', 10, 3],
+            ['edit_comment', 'edit_comment', 20, 1],
             ['save_post', 'snapshot_rating', 5, 1], // Before the custom fields are saved
-            ['save_post', 'score', 20, 1] // After the custom fields are saved (priority 10). Note that save_post_{type} runs before save_post.
+            ['save_post', 'score', 20, 1], // After the custom fields are saved (priority 10). Note that save_post_{type} runs before save_post.
+            // The maxima are recalculated when published reviews, their prices or their ratings change
+            ['transition_post_status', 'post_status_changed', 10, 3],
+            ['deleted_post', 'post_deleted', 10, 1],
+            ['added_post_meta', 'meta_changed', 10, 3],
+            ['updated_post_meta', 'meta_changed', 10, 3],
+            ['deleted_post_meta', 'meta_changed', 10, 3]
         ];
 
     }
@@ -29,6 +36,12 @@ class Score extends Base {
      * @access private
      */
     private $previous_ratings = [];
+
+    /**
+     * Whether the maxima of reviews should be recalculated at the end of the request
+     * @access private
+     */
+    private $maxima_changed = false;
 
     /**
      * Returns an option with a fallback
@@ -75,18 +88,24 @@ class Score extends Base {
     }
 
     /**
-     * Returns a rating from the comment form, limited between 0 and the maximum rating
+     * Returns a rating from the comment form, limited to the maximum rating
      *
      * @param string $key The key of the field
-     * @return int|false The rating, or false if not given
+     * @return int|false The rating, or false if not given or invalid, such as ratings below the minimum of 1
      */
     private function posted_rating( $key ) {
 
-        if( ! isset($_POST[$key]) || ! is_numeric($_POST[$key]) ) {
+        if( ! isset($_POST[$key]) || ! is_scalar($_POST[$key]) || ! is_numeric($_POST[$key]) ) {
             return false;
         }
 
-        return max( 0, min( intval($_POST[$key]), intval($this->maximum()) ) );
+        $rating = intval($_POST[$key]);
+
+        if( $rating < 1 ) {
+            return false;
+        }
+
+        return min( $rating, max(1, intval($this->maximum())) );
 
     }
 
@@ -142,7 +161,7 @@ class Score extends Base {
     }
 
     /**
-     * Process ratings when comments are approved
+     * Process ratings when comments are approved, unapproved, spammed, trashed or deleted
      *
      * @param String $new       The new status for the comment
      * @param String $old       The old status for the comment
@@ -157,68 +176,97 @@ class Score extends Base {
             return;
         }
 
-        // Upon permanent deletion, the rating is already processed properly. Also, the comment will not exist anymore.
         if( ! isset($comment->comment_post_ID) ) {
             return;
         }
 
-        // Ratings that are not counted are not processed, this is there is only replying and not rating
-        if( get_comment_meta($comment->comment_ID, 'rating_not_counted', true) ) {
-            return;
+        $this->update_visitor_ratings( (int) $comment->comment_post_ID );
+
+    }
+
+    /**
+     * Recalculates the ratings when an approved comment is edited
+     *
+     * @param int $id The comment id
+     */
+    public function edit_comment( $id ) {
+
+        $comment = get_comment($id);
+
+        if( $comment && $comment->comment_approved === '1' ) {
+            $this->update_visitor_ratings( (int) $comment->comment_post_ID );
         }
+
+    }
+
+    /**
+     * Recalculates the visitor ratings of a review from scratch, using the approved comments that have a rating.
+     * This is done for the overall visitor rating and for each of the criteria.
+     *
+     * @param int $post_id The id of the review
+     */
+    public function update_visitor_ratings( $post_id ) {
 
         // Only the reviews post type is benefiting from the calculation.
-        if( get_post_type( $comment->comment_post_ID ) !== 'reviews' ) {
+        if( ! $post_id || get_post_type( $post_id ) !== 'reviews' ) {
             return;
         }
 
-        $post_id        = $comment->comment_post_ID;
-        $count          = wp_count_comments( $post_id )->approved - count( get_comments(['fields' => 'ids', 'post_id' => $post_id, 'status' => 'approve', 'meta_key' => 'rating_not_counted', 'meta_value' => true]) );
-        $currentRating  = floatval( get_post_meta($post_id, 'visitors_rating', true) );
-        $visitorRating  = intval( get_comment_meta($comment->comment_ID, 'rating', true) );
+        $maximum    = max( 1, intval($this->maximum()) );
+        $criteria   = $this->criteria();
+        $keys       = array_merge( ['' => 'rating'], array_combine( array_keys($criteria), array_map(function($key) { return 'rating_' . $key; }, array_keys($criteria)) ) );
+        $totals     = array_fill_keys( array_keys($keys), [0, 0] ); // The sum and count for each rating
+        $comments   = get_comments( ['fields' => 'ids', 'post_id' => $post_id, 'status' => 'approve', 'number' => 0, 'update_comment_meta_cache' => true] );
 
-        // A newly approved comment influencing the overall rating
-        if( $new == 'approved' && $visitorRating && $count > 0 ) {
-            $newRating = ( (($count - 1) * $currentRating ) + $visitorRating ) / $count;
-        // A previously approved comment is spammed, disapproved or removed
-        } elseif( $old == 'approved' && $visitorRating ) {
-            $newRating = $count > 0 ? ( (($count + 1) * $currentRating ) - $visitorRating ) / $count : 0;
-        }
+        foreach( $comments as $comment_id ) {
 
-        // Check if we end up with a number and update our post meta.
-        if( isset($newRating) && is_numeric($newRating) && ! is_nan($newRating) ) {
-            // Update our post meta, so that the rating for all visitors are tied to a post
-            update_post_meta( $post_id, 'visitors_rating', round(max(0, $newRating), 1) );
-
-            // If only visitors calculate the rating for a review, it is updated here
-            if( $this->option('rating_calculation') == 'visitors' ) {
-                update_post_meta( $post_id, 'rating', round(max(0, $newRating), 1) );
-            }
-        }
-
-        // Update the criteria ratings for visitors
-        foreach( $this->criteria() as $key => $criteria ) {
-
-            $cR     = floatval( get_post_meta( $post_id, 'visitors_rating_' . $key, true ) );
-            $vR     = intval( get_comment_meta($comment->comment_ID, 'rating_' . $key, true) );
-            $nR     = null;
-
-            if( $new == 'approved' && $vR && $count > 0 ) {
-                $nR = ( (($count - 1) * $cR ) + $vR ) / $count;
-            } elseif( $old == 'approved' && $vR ) {
-                $nR = $count > 0 ? ( (($count + 1) * $cR ) - $vR ) / $count : 0;
-            }
-
-            // Don't update if it is not a number
-            if( $nR === null || is_nan($nR) ) {
+            // Ratings that are not counted are not processed, this is there is only replying and not rating
+            if( get_comment_meta($comment_id, 'rating_not_counted', true) ) {
                 continue;
             }
 
-            update_post_meta( $post_id, 'visitors_rating_' . $key, round(max(0, $nR), 1) );
+            foreach( $keys as $key => $meta_key ) {
 
-            // Visitors influence all of the criteria
-            if( $this->option('rating_calculation') == 'visitors' ) {
-                update_post_meta( $post_id,  $key . '_rating', round(max(0, $nR), 1) );
+                $value = get_comment_meta( $comment_id, $meta_key, true );
+
+                // Unrated comments and invalid ratings are not counted
+                if( ! is_numeric($value) || floatval($value) < 1 ) {
+                    continue;
+                }
+
+                $totals[$key][0] += min( floatval($value), $maximum );
+                $totals[$key][1]++;
+
+            }
+
+        }
+
+        $visitors_only = $this->option('rating_calculation') == 'visitors';
+
+        foreach( $totals as $key => $total ) {
+
+            $meta_key   = $key === '' ? 'visitors_rating' : 'visitors_rating_' . $key;
+            $rating_key = $key === '' ? 'rating' : $key . '_rating';
+
+            // Without ratings, there is no average
+            if( ! $total[1] ) {
+                delete_post_meta( $post_id, $meta_key );
+
+                if( $visitors_only ) {
+                    delete_post_meta( $post_id, $rating_key );
+                }
+
+                continue;
+            }
+
+            $average = round( min( $maximum, max( 1, $total[0] / $total[1] ) ), 1 );
+
+            // Update our post meta, so that the rating for all visitors are tied to a post
+            update_post_meta( $post_id, $meta_key, $average );
+
+            // If only visitors calculate the rating for a review, it is updated here
+            if( $visitors_only ) {
+                update_post_meta( $post_id, $rating_key, $average );
             }
 
         }
@@ -311,26 +359,103 @@ class Score extends Base {
         }
 
         /**
-         * Calculate and set the highest values
          * The highest values are stored in the options table, and may be used for easy reference
          */
+        $this->schedule_maxima();
+
+    }
+
+    /**
+     * Marks the maxima for recalculation if the status of a review changes from or to published
+     *
+     * @param string    $new    The new status
+     * @param string    $old    The old status
+     * @param \WP_Post  $post   The post
+     */
+    public function post_status_changed( $new, $old, $post ) {
+
+        if( isset($post->post_type) && $post->post_type === 'reviews' && $new !== $old && ($new === 'publish' || $old === 'publish') ) {
+            $this->schedule_maxima();
+        }
+
+    }
+
+    /**
+     * Marks the maxima for recalculation if a review is deleted
+     *
+     * @param int $id The post id
+     */
+    public function post_deleted( $id ) {
+
+        // The post no longer exists in the database, but is still cached
+        if( get_post_type($id) === 'reviews' ) {
+            $this->schedule_maxima();
+        }
+
+    }
+
+    /**
+     * Marks the maxima for recalculation if the price or rating of a review changes
+     *
+     * @param int|array $meta_id    The meta id or ids
+     * @param int       $object_id  The post id
+     * @param string    $meta_key   The meta key
+     */
+    public function meta_changed( $meta_id, $object_id, $meta_key ) {
+
+        if( in_array($meta_key, ['price', 'rating'], true) && get_post_type($object_id) === 'reviews' ) {
+            $this->schedule_maxima();
+        }
+
+    }
+
+    /**
+     * Schedules the recalculation of the maxima at the end of the request, so these are only calculated once
+     */
+    private function schedule_maxima() {
+
+        if( $this->maxima_changed ) {
+            return;
+        }
+
+        $this->maxima_changed = true;
+        add_action( 'shutdown', [$this, 'update_maxima'] );
+
+    }
+
+    /**
+     * Recalculates the highest price and rating of all published reviews, stored in the wfr_review_maxima option.
+     * Password protected reviews are not included, as the maxima are public.
+     */
+    public function update_maxima() {
+
+        global $wpdb;
+
+        $this->maxima_changed = false;
+
         $options    = get_option( 'wfr_review_maxima' );
         $options    = is_array($options) ? $options : [];
         $newOptions = $options;
 
-        $values = [
-            'price'     => $best,
-            'rating'    => get_post_meta( $id, 'rating', true )
-        ];
+        foreach( ['price', 'rating'] as $factor ) {
 
-        foreach( $values as $factor => $value ) {
-            if( is_numeric($value) && ( ! isset($options[$factor]) || floatval($value) > floatval($options[$factor]) ) ) {
-                $newOptions[$factor] = floatval($value);
+            $maximum = $wpdb->get_var( $wpdb->prepare(
+                "SELECT MAX(CAST(meta.meta_value AS DECIMAL(20,4))) FROM {$wpdb->postmeta} AS meta
+                INNER JOIN {$wpdb->posts} AS posts ON posts.ID = meta.post_id
+                WHERE meta.meta_key = %s AND meta.meta_value <> '' AND posts.post_type = 'reviews' AND posts.post_status = 'publish' AND posts.post_password = ''",
+                $factor
+            ) );
+
+            if( is_numeric($maximum) ) {
+                $newOptions[$factor] = floatval($maximum);
+            } else {
+                unset($newOptions[$factor]);
             }
+
         }
 
         // If our options have changed, update them.
-        if( $options != $newOptions ) {
+        if( $options !== $newOptions ) {
             update_option( 'wfr_review_maxima', $newOptions, false );
         }
 
@@ -355,13 +480,17 @@ class Score extends Base {
 
         $rating         = floatval( get_post_meta($id, 'visitors_rating', true) );
 
-        // Visitors should have an average rating
+        // The rating without the influence of visitors. Older reviews that have not been saved since may not have it.
+        $base           = get_post_meta($id, '_wfr_rating_base', true);
+
+        // Without an average rating of visitors, the rating equals the rating without their influence
         if( ! $rating ) {
+            if( is_numeric($base) ) {
+                update_post_meta( $id, 'rating', round(floatval($base), 1) );
+            }
             return;
         }
 
-        // The rating without the influence of visitors. Older reviews that have not been saved since may not have it.
-        $base           = get_post_meta($id, '_wfr_rating_base', true);
         $base           = is_numeric($base) ? floatval($base) : floatval( get_post_meta($id, 'rating', true) );
 
         $ratio          = floatval( $this->option('rating_weight_ratio', 1) );

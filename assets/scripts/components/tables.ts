@@ -44,11 +44,19 @@ class Tables {
             .map((element) => element.dataset.target ?? '')
             .filter((id) => id !== '');
 
+        const view = next(form, '.wfr-tables-view');
+
+        // Each selection change starts a new request, so responses of earlier requests are ignored.
+        const request = String(Number(form.dataset.request ?? 0) + 1);
+        form.dataset.request = request;
+
+        // A comparison needs at least two reviews, so a previous comparison is cleared.
         if (reviews.length < 2) {
+            if (view) {
+                view.innerHTML = '';
+            }
             return;
         }
-
-        const view = next(form, '.wfr-tables-view');
 
         void ajax({
             beforeSend: () => view?.classList.add('components-loading'),
@@ -69,14 +77,20 @@ class Tables {
                     console.log(response);
                 }
 
-                if (!response.success || !view) {
+                if (!response.success || form.dataset.request !== request) {
+                    return;
+                }
+
+                // The view may have been replaced by an earlier response.
+                const current = next(form, '.wfr-tables-view');
+                if (!current) {
                     return;
                 }
 
                 const parsed = new DOMParser().parseFromString(response.data, 'text/html');
                 const newView = parsed.querySelector('.wfr-tables-view');
                 if (newView) {
-                    view.outerHTML = newView.outerHTML;
+                    current.outerHTML = newView.outerHTML;
                 }
             },
         });

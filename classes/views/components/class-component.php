@@ -248,10 +248,62 @@ abstract class Component {
      */
     public static function render_attributes( $attributes ) {
 
-        $params     = static::attributes_to_params( static::sanitize_attributes($attributes) );
+        $attributes = static::sanitize_attributes($attributes);
+
+        // Components that display a single review may only display reviews that are visible to the current user
+        if( array_key_exists('id', static::get_atts()) ) {
+
+            if( $attributes['id'] && ! self::can_display_review($attributes['id']) ) {
+                return '';
+            }
+
+            // Without an id, the current post is used, which should not be displayed if it requires a password
+            if( ! $attributes['id'] && ! self::can_display_review(get_the_ID(), false) ) {
+                return '';
+            }
+
+        }
+
+        $params     = static::attributes_to_params( $attributes );
         $component  = new static( $params );
 
         return (string) $component->render(false);
+
+    }
+
+    /**
+     * Checks if the data of a review can be displayed to the current user, as ids may be set by untrusted input.
+     * The review should exist, be published or readable for the current user, and not require a password.
+     *
+     * @param int       $id             The id of the review
+     * @param boolean   $require_review If the post should be a review. If false, any post can be given and an empty id passes.
+     *
+     * @return boolean True if the review can be displayed
+     */
+    public static function can_display_review( $id, $require_review = true ) {
+
+        $id = absint($id);
+
+        if( ! $id ) {
+            return ! $require_review;
+        }
+
+        $post = get_post($id);
+
+        if( ! $post || ($require_review && $post->post_type !== 'reviews') ) {
+            return false;
+        }
+
+        if( $post->post_status !== 'publish' && ! current_user_can('read_post', $post->ID) ) {
+            return false;
+        }
+
+        // Editors of the review may see its data without entering the password, such as in the block editor
+        if( post_password_required($post) && ! current_user_can('edit_post', $post->ID) ) {
+            return false;
+        }
+
+        return true;
 
     }
 

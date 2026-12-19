@@ -40,8 +40,10 @@ abstract class Base {
 
     public function __construct() {
 
-        $this->layout       = get_theme_mod('waterfall_layout');
-        $this->options      = get_option('waterfall_options');
+        $layout             = get_theme_mod('waterfall_layout');
+        $options            = get_option('waterfall_options');
+        $this->layout       = is_array($layout) ? $layout : [];
+        $this->options      = is_array($options) ? $options : [];
 
         $this->register();
 

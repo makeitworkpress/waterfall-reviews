@@ -350,6 +350,7 @@ class Charts extends Component {
             'posts_per_page'    => 500,
             'post_type'         => 'reviews',
             'post_status'       => 'publish',
+            'has_password'      => false, // The data is cached for all users, so password protected reviews are never included
             'no_found_rows'     => true
         ];
 
@@ -457,6 +458,30 @@ class Charts extends Component {
     }
 
     /**
+     * Encodes chart data as JSON. Floats are encoded with their shortest representation (such as 4.2 instead
+     * of 4.2000000000000002), regardless of the serialize_precision setting of the server.
+     *
+     * @param mixed $data   The data
+     * @param int   $flags  The flags for wp_json_encode
+     *
+     * @return string|false The JSON
+     */
+    public static function encode_data( $data, $flags = 0 ) {
+
+        $precision = ini_get('serialize_precision');
+        @ini_set('serialize_precision', '-1');
+
+        $json = wp_json_encode( $data, $flags );
+
+        if( $precision !== false ) {
+            @ini_set('serialize_precision', $precision);
+        }
+
+        return $json;
+
+    }
+
+    /**
      * Formats our values and labels for the given chart
      *
      * @param   Float       $value The numerical input value
@@ -472,13 +497,14 @@ class Charts extends Component {
         $currency   = $currency ? $currency : (isset($this->options['review_currency']) ? $this->options['review_currency'] : '');
         $unit       = $unit ? ' ' . $unit : '';
 
-        $details    = $price ? ' (' . $currency . $price . $unit . ')' : '';
+        // Free reviews, with a price of 0, also show their price
+        $details    = is_numeric($price) ? ' (' . $currency . $price . $unit . ')' : '';
         $data       = ['normal' => false, 'weighted' => false];
 
         $weighted   = is_numeric($price) && floatval($price) && is_numeric($value) ? $value/$price : '';
 
         if( is_numeric($value) ) {
-            $data['normal']   = ['label' => $label . $details, 'value' => floatval($value)];
+            $data['normal']   = ['label' => $label . $details, 'value' => round(floatval($value), 2)];
         }
 
         if( is_numeric($weighted) ) {

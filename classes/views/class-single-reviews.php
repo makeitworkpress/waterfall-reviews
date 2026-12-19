@@ -17,6 +17,12 @@ class Single_Reviews extends Base {
     private $noSchema;
 
     /**
+     * Whether the prices of the review have been rendered with schema, as offers should only be added once
+     * @access private
+     */
+    private $offers_schema = false;
+
+    /**
      * Registers our associated custom fields, actions and filters
      */
     protected function register() {
@@ -161,10 +167,28 @@ class Single_Reviews extends Base {
         if( ! $this->layout['reviews_header_prices_disable'] ) {
             $prices = new Components\Prices( [
                 'best' => isset($this->layout['reviews_prices_best']) ? $this->layout['reviews_prices_best'] : false, 
-                'schema' => in_array('reviews', $this->noSchema) ? false : true
+                'schema' => $this->offers_schema()
             ]);
             $prices->render();
         }
+
+    }
+
+    /**
+     * Returns whether prices should be rendered with schema. Prices may be displayed several times on a review,
+     * but are only added once as offers to the schema.
+     *
+     * @return boolean
+     */
+    private function offers_schema() {
+
+        if( in_array('reviews', $this->noSchema) || $this->offers_schema ) {
+            return false;
+        }
+
+        $this->offers_schema = true;
+
+        return true;
 
     }
 
@@ -216,7 +240,7 @@ class Single_Reviews extends Base {
 
         // Loads the prices within our review
         if( $this->layout['reviews_content_prices'] ) {
-            $prices = new Components\Prices(['best' => $this->layout['reviews_prices_best'], 'schema' => in_array('reviews', $this->noSchema) ? false : true]);
+            $prices = new Components\Prices(['best' => $this->layout['reviews_prices_best'], 'schema' => $this->offers_schema()]);
             $prices->render();
         }             
 
@@ -297,7 +321,7 @@ class Single_Reviews extends Base {
         }
         
         if( $this->layout['reviews_content_prices_after'] ) {
-            $prices = new Components\Prices( ['best' => $this->layout['reviews_prices_best'], 'schema' => in_array('reviews', $this->noSchema) ? false : true] );
+            $prices = new Components\Prices( ['best' => $this->layout['reviews_prices_best'], 'schema' => $this->offers_schema()] );
             $prices->render();
         }        
 
@@ -343,7 +367,7 @@ class Single_Reviews extends Base {
         }
 
         // Custom related reviews, as selected in the review settings, overwrite the general related reviews
-        $related = wfr_parse_id_list( get_post_meta( get_the_ID(), 'related', true ) );
+        $related = array_values( array_diff( wfr_parse_id_list( get_post_meta( get_the_ID(), 'related', true ) ), [get_the_ID()] ) );
 
         if( $related ) {
             $args['query_args'] = [
@@ -390,7 +414,7 @@ class Single_Reviews extends Base {
 
         // Watch for similar posts
         global $post;
-        $similar = get_post_meta( $post->ID, 'similar' , true);
+        $similar = array_values( array_diff( wfr_parse_id_list( get_post_meta( $post->ID, 'similar' , true) ), [$post->ID] ) );
 
         if( ! $similar ) {
             return;
@@ -427,7 +451,7 @@ class Single_Reviews extends Base {
             'query_args'        => [
                 'post_type'         => 'reviews', 
                 'posts_per_page'    => $this->layout['reviews_similar_number'],
-                'post__in'          => wfr_parse_id_list($similar),
+                'post__in'          => $similar,
                 'orderby'           => 'post__in'
             ],
             'view'              => $this->layout['reviews_similar_style']
