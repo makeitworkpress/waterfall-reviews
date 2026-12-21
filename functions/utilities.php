@@ -228,8 +228,7 @@ function wfr_get_sort_options( $date = true, $visitors = null ) {
     ] );
 
     if( $visitors === null ) {
-        $options  = function_exists('wf_get_data') ? wf_get_data() : get_option('waterfall_options');
-        $visitors = isset($options['rating_visitors']) && $options['rating_visitors'];
+        $visitors = (bool) wf_get_data( 'options', 'rating_visitors' );
     }
 
     if( $visitors ) {
@@ -275,14 +274,14 @@ function wfr_get_item_key( $item, $suffix = '' ) {
  */
 function wfr_get_rating_criteria() {
 
-    $options  = function_exists('wf_get_data') ? wf_get_data() : get_option('waterfall_options');
+    $items    = wf_get_data( 'options', 'rating_criteria' );
     $criteria = [];
 
-    if( ! isset($options['rating_criteria']) || ! is_array($options['rating_criteria']) ) {
+    if( ! is_array($items) ) {
         return $criteria;
     }
 
-    foreach( $options['rating_criteria'] as $item ) {
+    foreach( $items as $item ) {
 
         if( ! isset($item['name']) || ! $item['name'] ) {
             continue;
@@ -293,6 +292,19 @@ function wfr_get_rating_criteria() {
     }
 
     return $criteria;
+
+}
+
+/**
+ * Returns the maximum rating, as set in the theme options
+ *
+ * @return float The maximum rating, 5 by default
+ */
+function wfr_get_rating_maximum() {
+
+    $maximum = floatval( wf_get_data('options', 'rating_maximum') );
+
+    return $maximum > 0 ? $maximum : 5;
 
 }
 

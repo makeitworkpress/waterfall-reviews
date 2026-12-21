@@ -203,7 +203,7 @@ class Ajax extends Base
         $rating = $this->input("rating");
 
         if ($rating) {
-            $maximum = isset($this->options["rating_maximum"]) && floatval($this->options["rating_maximum"]) > 0 ? floatval($this->options["rating_maximum"]) : 5;
+            $maximum = wfr_get_rating_maximum();
             $smileys = ["frown" => 0, "meh" => 0.34, "smile" => 0.68]; // The thresholds used for smileys by the rating component
 
             if (isset($smileys[$rating])) {

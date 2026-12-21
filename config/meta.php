@@ -125,7 +125,7 @@ $review_meta  = [
                             ? __('The overall rating. Automatically calculated when visitors leave a rating as defined in the Theme Settings, ', 'wfr') 
                             : __('The overall rating. Automatically calculated if automatic calculation is turned on in the Theme Settings.', 'wfr'),
                         'min'           => 0,
-                        'max'           => $theme_options['rating_maximum'] ? $theme_options['rating_maximum'] : 5,
+                        'max'           => wfr_get_rating_maximum(),
                         'step'          => 0.1,
                         'type'          => 'input',                                        
                         'subtype'       => 'number'                                        
@@ -136,7 +136,7 @@ $review_meta  = [
                             'title'         => __('Visitor Rating', 'wfr'),
                             'description'   => __('The average rating from visitors. This is calculated when visitors leave ratings at this review.', 'wfr'),
                             'min'           => 0,
-                            'max'           => $theme_options['rating_maximum'] ? $theme_options['rating_maximum'] : 5,
+                            'max'           => wfr_get_rating_maximum(),
                             'step'          => 0.1,
                             'readonly'      => true,
                             'type'          => 'input',                                        
@@ -449,7 +449,7 @@ if( is_array($theme_options['rating_criteria']) && $theme_options['rating_criter
             'title'         => sprintf( __('Rating for %s', 'wfr'), $criteria['name']),
             'description'   => $theme_options['rating_calculation'] === 'visitors' ? __('The rating for this criteria. This will be automatically filled when visitors leave a rating, because Rating Calculation is set to Visitors in the Theme Settings, ', 'wfr') : __('The rating for this criteria.', 'wfr'),
             'min'           => 0,
-            'max'           => $theme_options['rating_maximum'] ? $theme_options['rating_maximum'] : 5,
+            'max'           => wfr_get_rating_maximum(),
             'step'          => 0.1,
             'type'          => 'input',                                        
             'subtype'       => 'number'                                        
@@ -462,7 +462,7 @@ if( is_array($theme_options['rating_criteria']) && $theme_options['rating_criter
                 'title'         => sprintf( __('Average Visitor Rating for %s', 'wfr'), $criteria['name']),
                 'description'   => __('The average rating from visitors for this Criteria. This is calculated when visitors leave ratings at this review.', 'wfr'),
                 'min'           => 0,
-                'max'           => $theme_options['rating_maximum'] ? $theme_options['rating_maximum'] : 5,
+                'max'           => wfr_get_rating_maximum(),
                 'step'          => 0.1,
                 'readonly'      => true,
                 'type'          => 'input',                                        

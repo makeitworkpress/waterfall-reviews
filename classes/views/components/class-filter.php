@@ -101,7 +101,7 @@ class Filter extends Component {
         $this->props                = $this->params;
         $this->props['id']          = wp_unique_id('wfr-filter-');
         $this->props['priceMax']    = '';
-        $this->props['ratingMax']   = isset($this->options['rating_maximum']) && $this->options['rating_maximum'] ? $this->options['rating_maximum'] : 5;
+        $this->props['ratingMax']   = wfr_get_rating_maximum();
         $this->props['ratingStyle'] = isset($this->options['rating_style']) ? $this->options['rating_style'] : '';
         $this->props['sortOptions'] = [];
         $this->props['terms']       = [];

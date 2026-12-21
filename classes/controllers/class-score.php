@@ -83,8 +83,7 @@ class Score extends Base {
      * @return float
      */
     private function maximum() {
-        $maximum = floatval( $this->option('rating_maximum', 5) );
-        return $maximum > 0 ? $maximum : 5;
+        return wfr_get_rating_maximum();
     }
 
     /**

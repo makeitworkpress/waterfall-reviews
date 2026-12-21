@@ -83,7 +83,7 @@ class Rating extends Component {
             'class'         => '',
             'criteria'      => [],                                  // Only loads the rating from the given criteria. Use sanitized criteria key for this
             'id'            => 0,
-            'max'           => isset($this->options['rating_maximum']) && $this->options['rating_maximum'] ? $this->options['rating_maximum'] : 5,
+            'max'           => wfr_get_rating_maximum(),
             'min'           => 1,
             'names'         => true,
             'nothing'       => __('No ratings have been found', 'wfr'),

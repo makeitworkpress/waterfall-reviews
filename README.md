@@ -342,6 +342,7 @@ Defined in `functions/utilities.php`:
 | `wfr_get_currency_code( $currency )` | Converts a currency or symbol into an ISO 4217 code, or an empty string. |
 | `wfr_get_item_key( $item, $suffix )` | The key of a criteria, property or attribute. |
 | `wfr_get_rating_criteria()` | The rating criteria as key => name. |
+| `wfr_get_rating_maximum()` | The maximum rating from the theme settings, 5 by default. |
 | `wfr_parse_id_list( $value, $limit )` | Converts a comma-separated string or array into unique positive integers. |
 | `wfr_parse_key_list( $value )` | Converts a comma-separated string or array into unique sanitized keys. |
 | `wfr_get_layout( $key )` | The customizer layout values including the plugin defaults, or a single value. In the customizer preview, these include the previewed values. |

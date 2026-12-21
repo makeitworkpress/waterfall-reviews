@@ -480,7 +480,7 @@ class Single_Reviews extends Base {
         // Our scripts show the value of the rating sliders and toggle them for replies
         wp_enqueue_script( 'wfr-scripts' );
 
-        $maximum = isset($this->options['rating_maximum']) && intval($this->options['rating_maximum']) > 0 ? intval($this->options['rating_maximum']) : 5;
+        $maximum = max( 1, intval( wfr_get_rating_maximum() ) );
         $style   = isset($this->options['rating_style']) ? $this->options['rating_style'] : '';
 
         $output  = '<p class="comment-form-rating wfr-comment-form-rating">';
@@ -490,22 +490,12 @@ class Single_Reviews extends Base {
         $output .= '</p>';
 
         // Subrating - for each of our criteria
-        if( isset($this->options['rating_criteria']) && is_array($this->options['rating_criteria']) ) {
-            foreach( $this->options['rating_criteria'] as $criteria ) {
-
-                if( ! isset($criteria['name']) || ! $criteria['name'] ) {
-                    continue;
-                }
-
-                $key     = wfr_get_item_key($criteria);
-
-                $output .= '<p class="comment-form-rating wfr-comment-form-criteria-rating">';
-                $output .= '<label for="' . esc_attr($key) . '">' . esc_html( sprintf( __('%s Rating', 'wfr'), $criteria['name'] ) ) . '</label>';
-                $output .= '<input type="range" id="' . esc_attr($key) . '" name="' . esc_attr($key) . '" min="1" max="' . esc_attr($maximum) . '" value="' . esc_attr($maximum) . '" data-style="' . esc_attr($style) . '" />';
-                $output .= '<span class="wfr-range-value">' . esc_html($maximum) . '</span>';
-                $output .= '</p>';                
-
-            }
+        foreach( wfr_get_rating_criteria() as $key => $name ) {
+            $output .= '<p class="comment-form-rating wfr-comment-form-criteria-rating">';
+            $output .= '<label for="' . esc_attr($key) . '">' . esc_html( sprintf( __('%s Rating', 'wfr'), $name ) ) . '</label>';
+            $output .= '<input type="range" id="' . esc_attr($key) . '" name="' . esc_attr($key) . '" min="1" max="' . esc_attr($maximum) . '" value="' . esc_attr($maximum) . '" data-style="' . esc_attr($style) . '" />';
+            $output .= '<span class="wfr-range-value">' . esc_html($maximum) . '</span>';
+            $output .= '</p>';
         }
 
         if( isset($this->layout['reviews_visitors_rating_reply']) && $this->layout['reviews_visitors_rating_reply'] ) {
@@ -543,21 +533,12 @@ class Single_Reviews extends Base {
         $values['overall'] = get_comment_meta( $id, 'rating', true );
 
         // Criteria ratings
-        if( isset($this->options['rating_criteria']) && is_array($this->options['rating_criteria']) ) {
-            
-            foreach( $this->options['rating_criteria'] as $criteria ) {
+        foreach( array_keys( wfr_get_rating_criteria() ) as $key ) {
+            $values[$key]   = get_comment_meta( $id, 'rating_' . $key, true );
+        }
 
-                if( ! isset($criteria['name']) || ! $criteria['name'] ) {
-                    continue;
-                }                
-                $key            = wfr_get_item_key($criteria);
-                $values[$key]   = get_comment_meta( $id, 'rating_' . $key, true );
-            }
-
-            if( count( array_filter($values) ) > 1 ) {
-                $source[] = 'criteria';
-            }
-
+        if( count( array_filter($values) ) > 1 ) {
+            $source[] = 'criteria';
         }
 
         // If we have a rating value, we render the text
@@ -616,21 +597,12 @@ class Single_Reviews extends Base {
         $values['overall'] = get_post_meta( $post->ID, 'visitors_rating', true );
 
         // Criteria ratings
-        if( isset($this->options['rating_criteria']) && is_array($this->options['rating_criteria']) ) {
+        foreach( array_keys( wfr_get_rating_criteria() ) as $key ) {
+            $values[$key]   = get_post_meta( $post->ID, 'visitors_rating_' . $key, true );
+        }
 
-            foreach( $this->options['rating_criteria'] as $criteria ) {
-
-                if( ! isset($criteria['name']) || ! $criteria['name'] ) {
-                    continue;
-                }
-                $key            = wfr_get_item_key($criteria);
-                $values[$key]   = get_post_meta( $post->ID, 'visitors_rating_' . $key, true );
-            }
-
-            if( count( array_filter($values) ) > 1 ) {
-                $source[] = 'criteria';
-            }
-
+        if( count( array_filter($values) ) > 1 ) {
+            $source[] = 'criteria';
         }
 
         $component  = new Components\Rating( ['class' => 'wfr-rating-average-visitors', 'schema' => false, 'source' => $source, 'values' => $values ] );
