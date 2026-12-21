@@ -188,6 +188,7 @@ The defaults of the shortcode differ from those of the block.
 | `view` | `list` | The display style, as offered by the theme (such as `grid` or `list`). |
 | `grid` | `full` | The number of columns, as offered by the theme (such as `half` or `third`). |
 | `title` | `h3` | Heading tag of the titles: `h2`, `h3`, `h4` or `h5`. |
+| `height` | `0` | Minimum height of each review in pixels (0 to 2000). `0` uses the archive height from the customizer. |
 | `target` | `wfr-reviews-component` | ID that a filter can target. |
 | `button` | | Label of a button to the review. Hidden when empty. |
 | `excerpt` | `false` | Shows the excerpt. |
@@ -272,6 +273,7 @@ The defaults of these settings are defined in `wfr_get_layout_defaults()`. They 
 | Filter | Parameters | Description |
 | --- | --- | --- |
 | `waterfall_reviews_configurations` | `array $configurations` | The configurations the plugin adds to the theme. Only the keys `register`, `options`, `enqueue` and `elementor` are used. |
+| `wfr_language_path` | `string $path` | Path for `load_plugin_textdomain()`, relative to the plugins folder. |
 | `wfr_currency_codes` | `array $codes` | Maps currency symbols to ISO 4217 codes for structured data, such as `['€' => 'EUR']`. |
 | `wfr_layout_defaults` | `array $defaults` | The default customizer values for reviews. |
 | `wfr_block_settings` | `array $settings`, `string $name` | The settings passed to `register_block_type()` for `wfr/{$name}`. |
@@ -372,6 +374,7 @@ waterfall-reviews/
 │       └── widgets/          Classic widgets
 ├── config/                   Post types, meta boxes, theme settings and customizer fields
 ├── functions/utilities.php   Utility functions
+├── languages/                Translation template (wfr.pot)
 ├── templates/components/     Templates of the components
 └── vendor/                   Composer dependencies (WP Updater)
 ```

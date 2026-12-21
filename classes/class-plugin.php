@@ -54,6 +54,9 @@ class Plugin {
      */
     private function launch() {
 
+        // Load the translations, before anything else
+        load_plugin_textdomain( 'wfr', false, apply_filters('wfr_language_path', dirname( plugin_basename(WFR_PATH . 'waterfall-reviews.php') ) . '/languages') );
+
         // Load utility functions
         require_once( WFR_PATH . 'functions/utilities.php' );
 

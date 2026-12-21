@@ -2,13 +2,14 @@
 /*
 Plugin Name:  Waterfall Reviews
 Plugin URI:   https://www.makeitwork.press/wordpress-plugins/waterfall-reviews/
-Description:  The Waterfall Reviews plugin turns your Waterfall WordPress theme into a killer-review site. Works great with ElasticPress and Elementor too.
+Description:  Adds reviews with ratings, prices, filters, charts and comparison tables to the Waterfall theme. Supports Elementor and ElasticPress.
 Version:      0.3.1
 Author:       Make it WorkPress
 Author URI:   https://makeitwork.press/
 License:      GPL3
 License URI:  https://www.gnu.org/licenses/gpl-3.0.html
 Text Domain:  wfr
+Domain Path:  /languages
 */
 
 defined( 'ABSPATH' ) or die( 'Go eat veggies!' );

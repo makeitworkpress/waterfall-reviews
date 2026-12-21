@@ -71,6 +71,7 @@ class Shortcodes {
             'button'            => '',
             'categories'        => '',
             'grid'              => 'full',
+            'height'            => 0,
             'rating'            => true,
             'excerpt'           => false,
             'exclude'           => '',
