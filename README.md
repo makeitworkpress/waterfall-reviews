@@ -2,7 +2,11 @@
 
 Waterfall Reviews adds a review post type to the [Waterfall theme](https://github.com/makeitworkpress/waterfall). Reviews can have an overall rating, ratings per criteria, visitor ratings, custom properties, prices from several suppliers, advantages and disadvantages. The plugin adds these to the single review and archive templates of the theme, and provides a filter, charts and comparison tables. Its components are available as Gutenberg blocks, shortcodes, widgets and Elementor widgets.
 
-## Contents
+- **Version:** 0.3.1
+- **Text domain:** `wfr`
+- **License:** GPL-3.0
+
+## Table of contents
 
 - [Requirements](#requirements)
 - [Installation and updates](#installation-and-updates)
@@ -14,15 +18,15 @@ Waterfall Reviews adds a review post type to the [Waterfall theme](https://githu
 - [Developers](#developers)
 - [Development](#development)
 - [Documentation](#documentation)
+- [Changelog](#changelog)
 - [About](#about)
 
 ## Requirements
 
 - The [Waterfall theme](https://github.com/makeitworkpress/waterfall), or a child theme of it, must be active. Without it, the plugin stays inactive and shows an admin notice to users who can activate plugins.
-- The plugin header does not declare a minimum WordPress or PHP version. `composer.json` requires PHP 7.4 or higher. The current Waterfall theme (3.1.1) requires WordPress 6.9 and PHP 8.1, so these apply as well.
+- **PHP 8.1** or higher (`Requires PHP` in the plugin header).
+- **WordPress:** the plugin header sets no minimum version. The current Waterfall theme requires WordPress 6.9.
 - Optional: [Elementor](https://wordpress.org/plugins/elementor/) for the Elementor widgets, and [ElasticPress](https://wordpress.org/plugins/elasticpress/) for the integration described under [ElasticPress](#elasticpress).
-
-Current version: 0.3.1.
 
 ## Installation and updates
 
@@ -327,6 +331,34 @@ Defined in `functions/utilities.php`:
 | `wfr_get_layout_defaults( $key )` | The default customizer values, or a single value. |
 | `wfr_parse_layout( $layout )` | Adds the defaults to saved customizer values. |
 
+### Components and template overrides
+
+Everything is rendered by classes in `Waterfall_Reviews\Views\Components`, which extend `Component`:
+
+```php
+use Waterfall_Reviews\Views\Components as Components;
+
+// From untrusted attributes, as blocks, shortcodes and widgets do: sanitized first
+echo Components\Prices::render_attributes( ['id' => get_the_ID(), 'best' => true] );
+
+// From parameters, returning the markup
+$summary = new Components\Summary( ['id' => get_the_ID()] );
+$markup  = $summary->render( false );
+```
+
+Templates are in `templates/components/{name}.php`. The plugin does **not** look for templates in the theme. Override a template with a filter. In a template, the properties of the component are available as a variable named after the component, such as `$prices`.
+
+```php
+add_filter( 'wfr_components_template_prices', function( $path ) {
+    return get_stylesheet_directory() . '/waterfall-reviews/prices.php';
+} );
+
+add_filter( 'wfr_components_props_prices', function( $props ) {
+    $props['prices'] = array_slice( $props['prices'], 0, 3 );
+    return $props;
+} );
+```
+
 ### Stored data
 
 - Post meta available in the REST API (editable by users who can edit the review): `rating`, `visitors_rating`, `price`, `price_prefix`, `price_currency`, `price_unit`, `{criteria}_rating` and `visitors_rating_{criteria}`.
@@ -334,15 +366,22 @@ Defined in `functions/utilities.php`:
 - The option `wfr_review_maxima`: the highest price and rating of all published reviews, used for the price slider of the filter.
 - The settings are stored in the `waterfall_options` option and the `waterfall_layout` theme mod of the theme.
 
+The plugin has no uninstall routine, so this data stays when the plugin is deleted.
+
+### Constants
+
+- `WFR_PATH`: plugin directory path.
+- `WFR_URI`: plugin directory URL.
+
 ## Development
 
 The front-end scripts are written in TypeScript and the styles in LESS. They are compiled with [esbuild](https://esbuild.github.io/) through `esbuild.mjs`.
 
-```
+```sh
 npm install
-npm run build       # Compiles all assets once
-npm run watch       # Recompiles on changes
-npm run type-check  # Runs tsc --noEmit
+npm run build        # minified, without source maps
+npm run watch        # rebuilds on change, unminified with source maps
+npm run type-check   # tsc --noEmit (esbuild does not type-check)
 ```
 
 The build creates:
@@ -351,7 +390,9 @@ The build creates:
 - `assets/js/waterfall-reviews.min.js` and `assets/js/wfr-admin.min.js` from `assets/scripts/`.
 - `assets/js/blocks/wfr-{name}-edit.min.js` for each `assets/scripts/blocks/{name}/edit.tsx`. The block settings and attributes are registered in PHP (`classes/views/class-blocks.php`).
 
-PHP dependencies are managed with Composer. The `vendor` folder is committed, so the plugin works without running Composer.
+The build output is committed, so the plugin works without a build step. A production build removes the source maps of earlier watch builds.
+
+PHP dependencies (only `makeitworkpress/wp-updater`) are installed with `composer install` and committed in `vendor/`. They are loaded by the plugin's own autoloader, not by Composer's.
 
 ### Folder structure
 
@@ -382,6 +423,17 @@ waterfall-reviews/
 ## Documentation
 
 More documentation is available in the [wiki](https://github.com/makeitworkpress/waterfall-reviews/wiki) of this repository.
+
+## Changelog
+
+**0.3.1**
+
+- Gutenberg blocks and Elementor widgets for all components, which share one attribute schema with the shortcodes.
+- Security: escaped templates, chart data limited to selectable meta keys, and private, draft and password protected reviews are no longer exposed through blocks, shortcodes, widgets or AJAX actions.
+- Fixes for the score calculation, pagination and sorting of filtered reviews, prices, similar reviews, the customizer preview and the translations folder. The reviews shortcode supports `height`.
+- Price, visitor ratings and criteria ratings are available in the REST API.
+- Requires PHP 8.1. The build adds source maps in watch mode.
+- The plugin stays inactive with a notice when the theme is missing, also during multisite upgrades.
 
 ## About
 

@@ -10,6 +10,7 @@ License:      GPL3
 License URI:  https://www.gnu.org/licenses/gpl-3.0.html
 Text Domain:  wfr
 Domain Path:  /languages
+Requires PHP: 8.1
 */
 
 defined( 'ABSPATH' ) or die( 'Go eat veggies!' );

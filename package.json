@@ -1,6 +1,7 @@
 {
   "license": "GPL-3.0",
-  "name": "Waterfall-Reviews",
+  "name": "waterfall-reviews",
+  "private": true,
   "version": "1.0.0",
   "author": "Make it WorkPress",
   "description": "The Waterfall Reviews plugin turns your Waterfall WordPress theme into a killer-review site.",
