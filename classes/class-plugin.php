@@ -22,6 +22,12 @@ class Plugin {
     private $parent = null;
 
     /**
+     * The updater instance
+     * @access public
+     */
+    public $updater = null;
+
+    /**
      * Initial constructor
      */
     private function __construct() {}
@@ -64,11 +70,11 @@ class Plugin {
         add_action( 'after_setup_theme', [$this, 'setup'], 5 );
 
         /**
-         * Set-up the updater, which should also work if the theme is not active (yet)
+         * Adds our updater, which should also work if the theme is not active (yet)
          */
         if( class_exists('MakeitWorkPress\WP_Updater\Boot') ) {
-            $updater = \MakeitWorkPress\WP_Updater\Boot::instance();
-            $updater->add(['source' => 'https://github.com/makeitworkpress/waterfall-reviews', 'type' => 'plugin']);
+            $this->updater = \MakeitWorkPress\WP_Updater\Boot::instance();
+            $this->updater->add( ['type' => 'plugin', 'source' => 'https://github.com/makeitworkpress/waterfall-reviews'] );
         }
 
     }
@@ -83,7 +89,7 @@ class Plugin {
      * @return bool
      */
     public static function theme_is_loaded() {
-        return class_exists( 'Waterfall', true ) && method_exists( 'Waterfall', 'instance' ) && function_exists( 'wf_get_data' );
+        return class_exists( 'Waterfall', false ) && method_exists( 'Waterfall', 'instance' ) && function_exists( 'wf_get_data' );
     }
 
     /**
@@ -232,7 +238,13 @@ class Plugin {
 
         }
 
-        // Load our general configurations
+        /**
+         * Configurations (hook onto the parent theme)
+         */
+
+        // Load our general configurations, which populate $configurations
+        $configurations = [];
+
         require( WFR_PATH . 'config/general.php' );
 
         // Some configurations only load in certain contexts
@@ -244,21 +256,23 @@ class Plugin {
             $configurations['options']['options']       = $options;
         }
 
+        // Add customizer settings
         if( is_customize_preview() ) {
-
             require( WFR_PATH . 'config/customizer.php' );
-            $configurations['options']['colors_panel']      = $colors_panel;
-            $configurations['options']['layout_panel']      = $layout_panel;
-            $configurations['options']['typography_panel']  = $typography_panel;
 
+            foreach( ['colors_panel' => $colors_panel, 'layout_panel' => $layout_panel, 'typography_panel' => $typography_panel] as $panel => $settings ) {
+                if( $settings ) {
+                    $configurations['options'][$panel] = $settings;
+                }
+            }
         }
 
         $configurations = apply_filters( 'waterfall_reviews_configurations', $configurations );
 
         // Only a set of predefined configurations can be added
-        foreach( $configurations as $name => $values ) {
+        foreach( (array) $configurations as $name => $values ) {
 
-            if( ! in_array($name, ['register', 'options', 'enqueue', 'elementor'], true) ) {
+            if( ! in_array($name, ['register', 'options', 'enqueue', 'elementor'], true) || ! is_array($values) ) {
                 continue;
             }
 

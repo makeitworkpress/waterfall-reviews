@@ -370,6 +370,7 @@ The plugin has no uninstall routine, so this data stays when the plugin is delet
 
 ### Constants
 
+- `WFR_VERSION`: read from the `Version` header of `waterfall-reviews.php`, and used as the version of the assets.
 - `WFR_PATH`: plugin directory path.
 - `WFR_URI`: plugin directory URL.
 
@@ -398,7 +399,7 @@ PHP dependencies (only `makeitworkpress/wp-updater`) are installed with `compose
 
 ```
 waterfall-reviews/
-├── waterfall-reviews.php     Plugin header, autoloader and boot
+├── waterfall-reviews.php     Plugin header, autoloader, constants and boot
 ├── assets/
 │   ├── css/                  Compiled styles
 │   ├── js/                   Compiled scripts, block editor scripts and Chart.js (vendor/)
@@ -432,7 +433,7 @@ More documentation is available in the [wiki](https://github.com/makeitworkpress
 - Security: escaped templates, chart data limited to selectable meta keys, and private, draft and password protected reviews are no longer exposed through blocks, shortcodes, widgets or AJAX actions.
 - Fixes for the score calculation, pagination and sorting of filtered reviews, prices, similar reviews, the customizer preview and the translations folder. The reviews shortcode supports `height`.
 - Price, visitor ratings and criteria ratings are available in the REST API.
-- Requires PHP 8.1. The build adds source maps in watch mode.
+- Requires PHP 8.1. The version is read from the plugin header (`WFR_VERSION`) and added to the assets. The build adds source maps in watch mode.
 - The plugin stays inactive with a notice when the theme is missing, also during multisite upgrades.
 
 ## About

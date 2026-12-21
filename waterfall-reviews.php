@@ -53,8 +53,22 @@ spl_autoload_register( function($class_name) {
 
 } );
 
+/**
+ * Defines our constants.
+ *
+ * The version is read straight from the plugin header above, so it only has to be maintained
+ * in one place. get_file_data() lives in wp-includes/functions.php, which is loaded long before
+ * plugins are, so it is safe to call this early.
+ */
 defined( 'WFR_PATH' ) or define( 'WFR_PATH', plugin_dir_path( __FILE__ ) );
 defined( 'WFR_URI' ) or define( 'WFR_URI', plugin_dir_url( __FILE__ ) );
+
+if( ! defined('WFR_VERSION') ) {
+    define( 'WFR_VERSION', ( function() {
+        $header = get_file_data( __FILE__, ['version' => 'Version'] );
+        return $header['version'] ? $header['version'] : '0.0.0';
+    } )() );
+}
 
 /**
  * Boots our plugin
