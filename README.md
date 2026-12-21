@@ -1,15 +1,385 @@
 # Waterfall Reviews
-Waterfall Reviews turns your Waterfall powered website into a killer review website. Together with Waterfall, it is an amazing piece of software to turn your WordPress website in an awesome review website.
 
-This plugin requires the [Waterfall Theme](https://github.com/makeitworkpress/waterfall) to function.
+Waterfall Reviews adds a review post type to the [Waterfall theme](https://github.com/makeitworkpress/waterfall). Reviews can have an overall rating, ratings per criteria, visitor ratings, custom properties, prices from several suppliers, advantages and disadvantages. The plugin adds these to the single review and archive templates of the theme, and provides a filter, charts and comparison tables. Its components are available as Gutenberg blocks, shortcodes, widgets and Elementor widgets.
 
-## Installation
-Make sure you have the [Waterfall Theme](https://github.com/makeitworkpress/waterfall) installed. Download the latest release from this repository, rename it to waterfall-reviews and upload it within your WordPress plugin section.
+## Contents
 
-The plugin will automatically look for updates if a new release has been created.
+- [Requirements](#requirements)
+- [Installation and updates](#installation-and-updates)
+- [Features](#features)
+- [Gutenberg blocks](#gutenberg-blocks)
+- [Shortcodes](#shortcodes)
+- [Widgets](#widgets)
+- [Settings](#settings)
+- [Developers](#developers)
+- [Development](#development)
+- [Documentation](#documentation)
+- [About](#about)
+
+## Requirements
+
+- The [Waterfall theme](https://github.com/makeitworkpress/waterfall), or a child theme of it, must be active. Without it, the plugin stays inactive and shows an admin notice to users who can activate plugins.
+- The plugin header does not declare a minimum WordPress or PHP version. `composer.json` requires PHP 7.4 or higher. The current Waterfall theme (3.1.1) requires WordPress 6.9 and PHP 8.1, so these apply as well.
+- Optional: [Elementor](https://wordpress.org/plugins/elementor/) for the Elementor widgets, and [ElasticPress](https://wordpress.org/plugins/elasticpress/) for the integration described under [ElasticPress](#elasticpress).
+
+Current version: 0.3.1.
+
+## Installation and updates
+
+1. Install and activate the Waterfall theme.
+2. Download the latest release of this repository, make sure the plugin folder is named `waterfall-reviews`, and upload it under Plugins > Add New Plugin > Upload Plugin, or place it in `wp-content/plugins/waterfall-reviews`.
+3. Activate the plugin.
+4. If review URLs return a 404 error, save the permalinks once under Settings > Permalinks.
+
+The plugin includes [WP Updater](https://github.com/makeitworkpress/wp-updater) (`vendor/makeitworkpress/wp-updater`). It checks the tags of `https://github.com/makeitworkpress/waterfall-reviews` and offers a new version in the WordPress updates screen when a tag is newer than the installed version. The update check runs while the plugin is active, also when the Waterfall theme is not. The folder must be named `waterfall-reviews` for updates to be recognized.
+
+## Features
+
+### Post type and taxonomies
+
+| Name | Type | Slug | Notes |
+| --- | --- | --- | --- |
+| `reviews` | Post type | `reviews` | Has an archive. Supports title, editor, author, thumbnail, comments and custom fields. Available in the REST API. |
+| `reviews_category` | Taxonomy | `reviews/category` | Hierarchical. Shown as admin column and in the REST API. |
+| `reviews_tag` | Taxonomy | `reviews/tag` | Not hierarchical. Shown as admin column and in the REST API. |
+
+### Review fields
+
+Reviews have a **Review Settings** meta box with these tabs:
+
+- **General**: overall rating, visitor rating (when visitor ratings are enabled), an option to disable the automatic rating calculation for this review (when the calculation is automatic), summary, name of the reviewed product, advantages, disadvantages, *Manual Templating* (removes the default review elements from the content, for use with page builders) and an option to hide the properties table.
+- **Prices**: price prefix (such as "From"), currency (overrides the general currency), price unit (such as "per month"), the best price, a list of prices and an optional list of plans. Each price has an amount, an optional affiliate URL, supplier name and button text, and can be marked as the best price. Each plan has a unique name, a price and an optional description.
+- **Media**: additional images (shown in a slider in the title section), a logo (can be used instead of the featured image in overviews) and a video URL.
+- **Relations**: similar reviews and related reviews. Related reviews replace the general related posts of the theme.
+- **One tab per rating criteria**: the rating for the criteria, the average visitor rating for the criteria (when visitor ratings are enabled) and the custom attributes of the criteria.
+- **Properties**: the custom properties defined in the theme settings.
+
+Properties and criteria attributes can be a text input, number, textarea, select or checkboxes. A repeatable property or attribute holds several values, each linked to one of the plans of the review, with an optional custom name and price.
+
+**Best price.** When a review is saved, the `price` field is set to the price marked as best price. Without a marked price, the lowest price is used.
+
+**Meta keys.** Properties are stored under their key, or under the sanitized name with the suffix `_property`. Criteria attributes are stored under their key, or under `{name}_{criteria}_attribute`. Criteria ratings are stored as `{criteria}_rating`.
+
+### Ratings
+
+The overall rating is calculated in one of three ways (*Rating Calculation* in the theme settings):
+
+- **Manual**: the editor enters the overall rating.
+- **Automatic**: when a review is saved, the overall rating is the weighted average of the criteria ratings. Each criteria has a weight (1 to 10, default 1). Criteria without a rating are skipped. The calculation can be disabled per review.
+- **Visitors**: the overall rating and the criteria ratings are the averages of the visitor ratings.
+
+Ratings are stored with one decimal. The maximum rating is set in the theme settings (default 5). Ratings are displayed as stars, bars, circles, numbers, smileys or percentages.
+
+### Visitor ratings
+
+When *Enable Visitor Ratings* is on, the comment form of a review gets a range slider (1 to the maximum rating) for the overall rating and one for each criteria. An optional checkbox lets visitors reply without rating; its label is set in the customizer, and an empty label hides it.
+
+The visitor ratings of a review are recalculated from scratch when one of its comments is approved, unapproved, spammed, trashed, deleted or edited:
+
+- Only approved comments are counted. Comments posted as reply only, and ratings below 1, are skipped.
+- Ratings above the maximum are capped at the maximum.
+- The average is rounded to one decimal and stored as `visitors_rating`, and per criteria as `visitors_rating_{criteria}`. Without ratings, these fields are removed.
+
+The visitor rating can affect the overall rating (*Combine Visitor and Review Ratings*):
+
+- **Disable visitor influence**: no effect.
+- **Influence overall rating**: overall rating = (editor rating + visitor rating × weight) / (1 + weight), where weight is the *Visitors Rating Weight* (0.1 to 10, default 1). The editor rating is stored separately (`_wfr_rating_base`), so the visitor rating is not added again on every save.
+- **Act as a criteria**: with automatic calculation, the visitor rating is added as an extra criteria, with the *Visitors Rating Weight* as its weight.
+
+The rating of each comment is shown above the comment text.
+
+### Single reviews
+
+The plugin uses the hooks of the Waterfall theme to add elements to single reviews. Each element is turned on or off in the customizer:
+
+- Title section: media slider, overall rating, visitor rating, criteria ratings and prices (optionally with the best price on top).
+- Before the content: rating, summary with advantages and disadvantages, prices and the properties table.
+- After the content: rating, summary, prices and the properties table, followed by a section with the similar reviews selected for the review.
+- Above the comments: the average visitor ratings.
+- Related reviews: price, rating, summary and the logo as image.
+
+With *Manual Templating* enabled on a review, the elements before and after the content are left out, so the content can be built with blocks or Elementor.
+
+### Archives
+
+Review archives and category archives use the reviews component, with the price, rating, summary and logo options from the customizer.
+
+- **Filter**: add the Filter widget, block or Elementor widget next to a list of reviews. It filters by search term, category, minimum rating and price range, and sorts the results. Results load over AJAX, either directly on change or after pressing the filter button. The filter updates the list of reviews with the same target ID (default `wfr-reviews-component`, which is also the ID of the archive list).
+- **Sorting**: by date, price, rating, title, value (price against rating) and, with visitor ratings enabled, visitor rating, each ascending or descending. When sorting by price, rating or visitor rating, reviews without that value are listed last. Sorting by value only includes reviews that have both a price and a rating.
+- **Pagination**: after filtering, the pagination links load the requested page of filtered results over AJAX, so the filter is kept. Lists with infinite scroll append the next page.
+- **Compare tab**: when enabled in the customizer, the archive gets a *List* and a *Compare* tab. The Compare tab has a chart, where visitors choose the data to show, and a comparison table, where visitors select the reviews to compare. The tab can be limited to category archives and can show price-weighted values. On a category or tag archive, the chart and table only use reviews from that term.
+
+**Price-weighted values** divide a value by the price of the review. They are available for number properties and attributes with *Weighted Values* enabled.
+
+**Charts** use the bundled Chart.js 2.9.4 and show horizontal bar charts. The data can be the price, the overall rating, the criteria ratings, and number properties and attributes. Chart data includes up to 500 published reviews without a password and is cached in the object cache.
+
+### Structured data
+
+Unless reviews are excluded from structured data in the theme settings:
+
+- Single reviews use the schema.org type chosen under *Rating Scheme*: CreativeWork, BlogPosting, Article, Product, Book, Movie or Game.
+- The rating is added once as an `AggregateRating`.
+- The prices are added once as `Offer` items, with `priceCurrency` as an ISO 4217 code. The currency is converted with `wfr_get_currency_code()`: three-letter codes are used as they are, and common symbols (such as `€`, `$`, `£` and `R$`) are mapped to their code. Unknown currencies are left out. Mappings are added or changed with the `wfr_currency_codes` filter.
+- The summary is added as a `Review` with the author and description.
+- Rated visitor comments are added as a `Review` with a `Rating` and the commenter as author.
+
+The structured data is added as microdata in the HTML. Blocks, shortcodes and widgets do not add structured data by default, because the review template already adds it.
+
+### ElasticPress
+
+- The `filter_reviews` AJAX action sets `ep_integrate`, so ElasticPress handles the query when it is active. Searches cover the title, content, excerpt, categories and the meta fields `advantages`, `disadvantages`, `reviewed_item` and `summary`.
+- The Similar widget, with *Instead of Similar, load Related Reviews* enabled, uses `ep_find_related()` when it exists. Otherwise, it shows reviews that share a term with the current review.
+
+## Gutenberg blocks
+
+All blocks are in the *Waterfall Reviews* category, are rendered on the server, and support wide and full alignment, margin and padding. Blocks that display a single review use the current post when no ID is set, and only show reviews the current user may read.
+
+| Block | Purpose | Main attributes |
+| --- | --- | --- |
+| `wfr/charts` | A chart of review data, optionally with a data selector. | `meta`, `form`, `groups`, `categories`, `tags`, `include`, `weight`, `label`, `select`, `normal`, `weighted`, `id` |
+| `wfr/filter` | A filter for a list of reviews on the same page. | `target`, `category`, `instant`, `search`, `search_placeholder`, `sort`, `price`, `rating`, `taxonomy`, `label`, and a label for each field |
+| `wfr/prices` | The prices of a review, with buttons to suppliers. | `id`, `best`, `single`, `button`, `button_label`, `names`, `schema` |
+| `wfr/rating` | The overall, visitor or criteria ratings of a review. | `id`, `source` (`overall`, `users`, `criteria`), `criteria`, `names`, `style`, `schema` (`aggregate`, `review`), `nothing` |
+| `wfr/reviews` | A grid or list of reviews. | `number` (1 to 100, default 3), `offset`, `sort`, `categories`, `tags`, `include`, `exclude`, `pagination`, `view`, `grid`, `title`, `height`, `target`, `button`, `excerpt`, `price`, `price_button`, `rating`, `summary`, `image`, `featured` (`standard`, `logo`), `image_enlarge`, `image_float`, `image_size` |
+| `wfr/summary` | The summary, advantages and disadvantages of a review. | `id`, `summary`, `details`, `advantages_title`, `disadvantages_title`, `schema` |
+| `wfr/tables` | The properties and attributes of one or more reviews in a (comparison) table. | `reviews`, `categories`, `tags`, `groups`, `properties`, `attributes`, `form`, `label`, `load`, `price`, `price_label`, `title`, `view` (`table`, `tabs`), `weight` |
+
+The attributes and their defaults are defined in the `get_atts()` method of each component in `classes/views/components/`.
+
+## Shortcodes
+
+The shortcodes use the same components as the blocks. Lists of IDs or keys are separated by commas.
+
+### `[wfr_charts]`
+
+| Attribute | Default | Description |
+| --- | --- | --- |
+| `meta` | | The data loaded by default, such as `price`, `rating` or a criteria rating (`{criteria}_rating`). |
+| `label` | | Label of the data selector. The selector is only shown when a label is set. |
+| `select` | `Select data` | Text of the empty option in the selector. |
+| `groups` | | Limits the selector to these groups: `general`, `rating`, `properties` or criteria keys. |
+| `categories` | | Review category IDs. |
+| `tags` | | Review tag IDs. |
+| `include` | | Review IDs. |
+| `weight` | `false` | Allows switching to price-weighted values. |
+| `normal` | `Normal Values` | Label of the button for normal values. |
+| `weighted` | `Price Weighted Values` | Label of the button for price-weighted values. |
+| `id` | `wfr_chart_data` | ID of the chart. |
+
+```
+[wfr_charts meta="rating" label="Compare by" groups="general,rating"]
+[wfr_charts meta="price" categories="12" weight="true"]
+```
+
+### `[wfr_reviews]`
+
+The defaults of the shortcode differ from those of the block.
+
+| Attribute | Default | Description |
+| --- | --- | --- |
+| `number` | `10` | Number of reviews (1 to 100). |
+| `offset` | `0` | Number of reviews to skip. |
+| `sort` | `rating_desc` | `date_asc`, `date_desc`, `price_asc`, `price_desc`, `rating_asc`, `rating_desc`, `title_asc`, `title_desc`, `value_asc`, `value_desc`, `visitor_rating_asc` or `visitor_rating_desc`. |
+| `categories` | | Review category IDs. |
+| `tags` | | Review tag IDs. |
+| `include` | | Only these review IDs. |
+| `exclude` | | Leaves out these review IDs. |
+| `pagination` | `false` | Shows numbered pagination. |
+| `view` | `list` | The display style, as offered by the theme (such as `grid` or `list`). |
+| `grid` | `full` | The number of columns, as offered by the theme (such as `half` or `third`). |
+| `title` | `h3` | Heading tag of the titles: `h2`, `h3`, `h4` or `h5`. |
+| `target` | `wfr-reviews-component` | ID that a filter can target. |
+| `button` | | Label of a button to the review. Hidden when empty. |
+| `excerpt` | `false` | Shows the excerpt. |
+| `price` | `true` | Shows the price. |
+| `price_button` | | Label of a button to the supplier. Hidden when empty. |
+| `rating` | `true` | Shows the rating. |
+| `summary` | `false` | Shows the summary. |
+| `image` | `true` | Shows an image. |
+| `featured` | `logo` | `standard` (featured image) or `logo` (logo from the review media). |
+| `image_enlarge` | `true` | Enlarges the image on hover. |
+| `image_float` | `left` | Image position, as offered by the theme. |
+| `image_size` | `thumbnail` | Image size. |
+
+```
+[wfr_reviews number="5" sort="price_asc" categories="12" view="grid" grid="third" featured="standard"]
+[wfr_reviews include="34,56,78" price_button="Visit shop"]
+```
+
+### `[wfr_tables]`
+
+| Attribute | Default | Description |
+| --- | --- | --- |
+| `reviews` | | Review IDs to show. |
+| `categories` | | Review category IDs. |
+| `tags` | | Review tag IDs. |
+| `groups` | | Limits the table to these groups: `general`, `properties` or criteria keys. |
+| `properties` | | Limits the table to these property keys. |
+| `attributes` | | Limits the table to these criteria attribute keys. |
+| `label` | | Label of a form where visitors select the reviews to compare. The form is only shown when a label is set. |
+| `load` | `true` | Loads the table directly. Without `reviews`, `categories` or `tags`, this loads all reviews. |
+| `price` | `Get` | Label of the button to the supplier. Use `false` or an empty value to hide it. |
+| `title` | `true` | Shows the titles of the reviews. |
+| `view` | `table` | `table` or `tabs`. |
+| `weight` | `false` | Shows price-weighted values. |
+
+```
+[wfr_tables reviews="34,56" groups="general,properties"]
+[wfr_tables categories="12" label="Select reviews to compare" load="false"]
+```
+
+## Widgets
+
+### Classic widgets
+
+| Widget | Description | Settings |
+| --- | --- | --- |
+| Waterfall Reviews Filter | A filter for review archives. | Title; search, sorting, price, rating and category fields, each with a label; search placeholder; instant filter; button label; only display in a certain category. On a category archive, it filters within that category. |
+| Waterfall Reviews Prices | The prices of the current review. | Title, rating, summary, best price on top, buttons to suppliers, button label, supplier names, fixed position. |
+| Waterfall Reviews Similar | Similar or related reviews of the current review. | Title, number, related instead of similar, button and its label, excerpt, enlarge image, logo or featured image, prices and button text, rating, summary, display style. |
+
+### Elementor widgets
+
+With Elementor active, these widgets are available in the *Waterfall* category: Review Charts, Reviews Filter, Review Prices, Review Rating, Reviews, Review Summary and Review Tables. Their settings match the attributes of the blocks.
+
+When an Elementor theme builder template is assigned to single reviews or review archives, the related review settings are removed from the customizer.
+
+## Settings
+
+### Theme settings
+
+The plugin adds three tabs to the Waterfall theme settings (Waterfall in the admin menu):
+
+- **Review Settings**: rating style, rating scheme (schema.org type), maximum rating (default 5), review currency (default `$`), rating calculation, visitor ratings, the influence of visitor ratings and the visitors rating weight.
+- **Review Criteria**: the rating criteria, each with a name, an optional unique key, a weight and a description. For each criteria, custom attributes can be added, each with a name, key, field type, values (for selects and checkboxes, separated by commas, with `key:Label` for a fixed key), *Weighted Values* (for numbers) and *Repeatable*.
+- **Review Properties**: the general properties of reviews, with the same settings as attributes.
+
+Keys are derived from the name when no key is set. Changing a key, or renaming an item without a key, disconnects the values already saved on reviews. The admin script fills in an empty key field from the name.
+
+### Customizer
+
+- **Layout > Reviews**: the elements in the title section, before and after the content, the advantages and disadvantages titles, the price button label, related reviews, the similar reviews section (title, number, style, columns, height, image, button, price, rating, summary) and, with visitor ratings enabled, the visitor rating settings.
+- **Layout > Reviews Archives**: the compare tab (enable, category archives only, weighted comparisons), the featured image (standard or logo), price, price button, rating and summary.
+- **Typography > Reviews**: overall rating, best price, review summary, and advantages and disadvantages titles.
+- **Colors > Reviews Colors**: rating element, summary background, advantages icon and disadvantages icon.
+
+The defaults of these settings are defined in `wfr_get_layout_defaults()`. They are saved when the customizer is saved, without overwriting saved values.
+
+## Developers
+
+### Filters
+
+| Filter | Parameters | Description |
+| --- | --- | --- |
+| `waterfall_reviews_configurations` | `array $configurations` | The configurations the plugin adds to the theme. Only the keys `register`, `options`, `enqueue` and `elementor` are used. |
+| `wfr_currency_codes` | `array $codes` | Maps currency symbols to ISO 4217 codes for structured data, such as `['€' => 'EUR']`. |
+| `wfr_layout_defaults` | `array $defaults` | The default customizer values for reviews. |
+| `wfr_block_settings` | `array $settings`, `string $name` | The settings passed to `register_block_type()` for `wfr/{$name}`. |
+| `wfr_components_template_{$component}` | `string $path` | The template file of a component. `{$component}` is `charts`, `filter`, `prices`, `rating`, `summary` or `tables`. The default templates are in `templates/components/`. |
+| `wfr_components_props_{$component}` | `array $props` | The properties passed to the template of a component. |
+
+The shortcodes pass `charts`, `reviews` and `tables` to `shortcode_atts()`, so the WordPress filters `shortcode_atts_charts`, `shortcode_atts_reviews` and `shortcode_atts_tables` apply. The plugin also respects the `wp_custom_fields_save_defaults` filter of WP Custom Fields when it saves the customizer defaults.
+
+The plugin defines no actions of its own. It hooks into actions and filters of the Waterfall theme, such as `waterfall_before_reviews_content`, `waterfall_after_reviews_content`, `waterfall_before_reviews_related`, `waterfall_before_archive_posts`, `waterfall_after_archive_posts`, `waterfall_archive_posts_args`, `waterfall_related_args` and `waterfall_singular_schema`.
+
+```php
+// Map an additional currency symbol to its ISO 4217 code
+add_filter( 'wfr_currency_codes', function( $codes ) {
+    $codes['SFr.'] = 'CHF';
+    return $codes;
+} );
+
+// Use a custom template for the prices component
+add_filter( 'wfr_components_template_prices', function( $path ) {
+    return get_stylesheet_directory() . '/waterfall-reviews/prices.php';
+} );
+```
+
+### AJAX actions
+
+The actions are sent to `admin-ajax.php` and are available to visitors and logged-in users. They are read-only, and visitors only receive data from published reviews without a password. The URL and nonce are available in the `wfr` JavaScript object (`wfr.ajaxUrl`, `wfr.nonce`). The nonce (action `we-love-good-reviews`, field `nonce`) is only checked for logged-in users, because cached pages may contain outdated nonces for visitors. A logged-in user with an invalid nonce gets a 403 error.
+
+| Action | Parameters | Response |
+| --- | --- | --- |
+| `get_chart_data` | `key` (the meta key), `categories`, `tags`, `include` | The chart labels and values, both normal and price-weighted. Only the meta keys offered in the chart selector are accepted. |
+| `load_tables` | `reviews[]` (required, up to 20 IDs), `attributes`, `categories`, `groups`, `properties`, `tags`, `view` (`tabs` or `table`), `weight` | The HTML of the comparison table. Returns a 400 error without reviews. |
+| `filter_reviews` | `search`, `term` or `category`, `price_min`, `price_max`, `rating`, `sort`, `number` (up to 100), `page`, `target`, `settings` (the JSON display settings of the targeted list of reviews) | `html` with the rendered reviews, and `posts` with the IDs of up to 500 matching reviews, used by the chart in the compare tab. |
+
+### Utility functions
+
+Defined in `functions/utilities.php`:
+
+| Function | Description |
+| --- | --- |
+| `wfr_get_sorting_arguments()` | The query arguments for each sorting option. |
+| `wfr_get_meta_sorting_arguments( $key, $order )` | The query arguments to sort by a numeric meta value, keeping reviews without the value. |
+| `wfr_sorting_arguments( $args, $sort )` | Merges the arguments of a sorting option into query arguments. `sorting_arguments()` is a deprecated alias. |
+| `wfr_get_sort_options( $date, $visitors )` | The sorting options as key => label. |
+| `wfr_sort_missing_last( $orderby, $query )` | Hooked to `posts_orderby`; lists reviews without the sorted value last. |
+| `wfr_offset_found_posts( $found_posts, $query )` | Hooked to `found_posts`; corrects the pagination when an offset is used. |
+| `wfr_get_currency_code( $currency )` | Converts a currency or symbol into an ISO 4217 code, or an empty string. |
+| `wfr_get_item_key( $item, $suffix )` | The key of a criteria, property or attribute. |
+| `wfr_get_rating_criteria()` | The rating criteria as key => name. |
+| `wfr_parse_id_list( $value, $limit )` | Converts a comma-separated string or array into unique positive integers. |
+| `wfr_parse_key_list( $value )` | Converts a comma-separated string or array into unique sanitized keys. |
+| `wfr_get_layout_defaults( $key )` | The default customizer values, or a single value. |
+| `wfr_parse_layout( $layout )` | Adds the defaults to saved customizer values. |
+
+### Stored data
+
+- Post meta available in the REST API (editable by users who can edit the review): `rating`, `visitors_rating`, `price`, `price_prefix`, `price_currency`, `price_unit`, `{criteria}_rating` and `visitors_rating_{criteria}`.
+- Comment meta: `rating`, `rating_{criteria}` and `rating_not_counted`.
+- The option `wfr_review_maxima`: the highest price and rating of all published reviews, used for the price slider of the filter.
+- The settings are stored in the `waterfall_options` option and the `waterfall_layout` theme mod of the theme.
+
+## Development
+
+The front-end scripts are written in TypeScript and the styles in LESS. They are compiled with [esbuild](https://esbuild.github.io/) through `esbuild.mjs`.
+
+```
+npm install
+npm run build       # Compiles all assets once
+npm run watch       # Recompiles on changes
+npm run type-check  # Runs tsc --noEmit
+```
+
+The build creates:
+
+- `assets/css/waterfall-reviews.min.css` from `assets/less/waterfall-reviews.less`.
+- `assets/js/waterfall-reviews.min.js` and `assets/js/wfr-admin.min.js` from `assets/scripts/`.
+- `assets/js/blocks/wfr-{name}-edit.min.js` for each `assets/scripts/blocks/{name}/edit.tsx`. The block settings and attributes are registered in PHP (`classes/views/class-blocks.php`).
+
+PHP dependencies are managed with Composer. The `vendor` folder is committed, so the plugin works without running Composer.
+
+### Folder structure
+
+```
+waterfall-reviews/
+├── waterfall-reviews.php     Plugin header, autoloader and boot
+├── assets/
+│   ├── css/                  Compiled styles
+│   ├── js/                   Compiled scripts, block editor scripts and Chart.js (vendor/)
+│   ├── less/                 LESS sources
+│   └── scripts/              TypeScript sources (components, blocks, editor helpers, admin)
+├── classes/
+│   ├── class-plugin.php      Boots the plugin and adds the configurations to the theme
+│   ├── class-ajax.php        AJAX actions
+│   ├── class-score.php       Rating calculations, best price and maxima
+│   ├── class-customizer-defaults.php
+│   └── views/                Single and archive views, blocks and shortcodes
+│       ├── components/       Components (charts, filter, prices, rating, reviews, summary, tables)
+│       ├── elementor/        Elementor widgets
+│       └── widgets/          Classic widgets
+├── config/                   Post types, meta boxes, theme settings and customizer fields
+├── functions/utilities.php   Utility functions
+├── templates/components/     Templates of the components
+└── vendor/                   Composer dependencies (WP Updater)
+```
 
 ## Documentation
-For more documentation on this plugin, please [visit the WIKI](https://github.com/makeitworkpress/waterfall-reviews/wiki) of this repository.
+
+More documentation is available in the [wiki](https://github.com/makeitworkpress/waterfall-reviews/wiki) of this repository.
 
 ## About
-Waterfall Reviews is written by [Michiel Tramper](https://michieltramper.com) and maintained by [Make it WorkPress](https://makeitwork.press)
+
+Maintained by [Make it WorkPress](https://makeitwork.press).
