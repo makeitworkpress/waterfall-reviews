@@ -477,3 +477,13 @@ function wfr_get_layout( $key = '' ) {
     return $layout;
 
 }
+
+/**
+ * Encodes data as JSON, so it can be safely printed within a script tag or a HTML attribute
+ *
+ * @param mixed $data The data
+ * @return string The JSON
+ */
+function wfr_json( $data ) {
+    return (string) wp_json_encode( $data, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT );
+}

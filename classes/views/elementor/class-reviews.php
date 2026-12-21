@@ -260,26 +260,8 @@ class Reviews extends Widget {
 			]
 		);
 		
-		$this->add_control(
-			'number',
-			[
-				'label'     	=> __('Number of Reviews to Display', 'wfr'),
-				'type'      	=> Elementor\Controls_Manager::NUMBER,
-				'default'   	=> 3,
-				'min'   		=> 0
-			]
-		);
-
-		$this->add_control(
-			'offset',
-			[
-				'label'     	=> __('Reviews Offset', 'wfr'),
-				'description'   => __('The offset is the number of reviews skipped at the beginning of the list.', 'wfr'),
-				'type'      	=> Elementor\Controls_Manager::NUMBER,
-				'default'   	=> 0,
-				'min'   		=> 0
-			]
-		);
+		$this->add_number( 'number', __('Number of Reviews to Display', 'wfr') );
+		$this->add_number( 'offset', __('Reviews Offset', 'wfr'), __('The offset is the number of reviews skipped at the beginning of the list.', 'wfr') );
 
 		$reviews = self::get_review_options();
 
@@ -383,15 +365,7 @@ class Reviews extends Widget {
 			]
         );
 		
-		$this->add_group_control(
-			Elementor\Group_Control_Typography::get_type(),
-			[
-				'name' 		=> 'title_typography',
-				'label' 	=> __( 'Title Typography', 'wfr' ),
-				'selector'	=> '{{WRAPPER}} .entry-title'
-				// 'scheme' 	=> Elementor\Core\Schemes\Typography::TYPOGRAPHY_3,
-			]
-		);		
+		$this->add_text_style( 'title', __('Title', 'wfr'), '.entry-title' );		
 		
 		$this->end_controls_section();		
     }

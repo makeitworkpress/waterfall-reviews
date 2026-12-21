@@ -247,6 +247,8 @@ The defaults of the shortcode differ from those of the block.
 
 With Elementor active, these widgets are available in the *Waterfall* category: Review Charts, Reviews Filter, Review Prices, Review Rating, Reviews, Review Summary and Review Tables. Their settings match the attributes of the blocks.
 
+The Reviews widget also has a color control for the titles. In the Elementor editor and the block editor, the scripts for charts, tables and filters are loaded, so previews behave as on the front-end.
+
 When an Elementor theme builder template is assigned to single reviews or review archives, the related review settings are removed from the customizer.
 
 ## Settings
@@ -343,6 +345,7 @@ Defined in `functions/utilities.php`:
 | `wfr_get_layout( $key )` | The customizer layout values including the plugin defaults, or a single value. In the customizer preview, these include the previewed values. |
 | `wfr_get_layout_defaults( $key )` | The default customizer values, or a single value. |
 | `wfr_parse_layout( $layout )` | Adds the defaults to saved customizer values. |
+| `wfr_json( $data )` | Encodes data as JSON that can be printed safely in a script tag or HTML attribute. |
 
 ### Components and template overrides
 
@@ -453,6 +456,7 @@ More documentation is available in the [wiki](https://github.com/makeitworkpress
 - The AJAX actions, the customizer defaults and the rating calculations moved to `classes/controllers/` (`Controllers\Ajax`, `Controllers\Customizer` and `Controllers\Score`), and the REST API meta to `Controllers\Reviews`. The old class names remain available as aliases.
 - Scripts are only loaded on pages that use them, and the AJAX nonce is only created when the script is printed. The admin script only loads on the review edit screen and the theme options.
 - Components implement `format()` instead of `query()`, as in Waterfall Events, receive the parameters in the props filter and the `$props` variable in templates. Classic widgets sanitize their settings against the attributes of their component. Charts with an id, such as from the shortcode or the Elementor widget, are rendered again.
+- The Elementor widget base and `Views\Blocks` follow Waterfall Events. Adds `wfr_json()`.
 - Requires PHP 8.1. The version is read from the plugin header (`WFR_VERSION`) and added to the assets. The build adds source maps in watch mode.
 - The plugin stays inactive with a notice when the theme is missing, also during multisite upgrades.
 

@@ -43,6 +43,7 @@ class Blocks {
 
         add_action( 'init', [$this, 'register_blocks'] );
         add_filter( 'block_categories_all', [$this, 'register_category'] );
+        add_action( 'enqueue_block_assets', [$this, 'enqueue_preview_assets'] );
 
     }
 
@@ -74,13 +75,13 @@ class Blocks {
     public function register_blocks() {
 
         // Shared data for the editor scripts, such as the available criteria and sorting options
-        wp_register_script( 'wfr-blocks-data', false, [], false, true );
+        wp_register_script( 'wfr-blocks-data', false, [], WFR_VERSION, true );
 
         // The front-end styles of the components, so the previews in the editor resemble the front-end
         $style = 'assets/css/waterfall-reviews.min.css';
 
         if( file_exists(WFR_PATH . $style) ) {
-            wp_register_style( 'wfr-block-editor', WFR_URI . $style, [], filemtime(WFR_PATH . $style) );
+            wp_register_style( 'wfr-block-editor', WFR_URI . $style, [], (string) filemtime(WFR_PATH . $style) );
         }
 
         add_action( 'enqueue_block_editor_assets', [$this, 'localize_editor_data'] );
@@ -111,7 +112,7 @@ class Blocks {
                 'wfr-' . $name . '-edit',
                 WFR_URI . $script,
                 ['wp-blocks', 'wp-element', 'wp-block-editor', 'wp-components', 'wp-core-data', 'wp-data', 'wp-html-entities', 'wp-i18n', 'wp-server-side-render', 'wfr-blocks-data'],
-                filemtime(WFR_PATH . $script),
+                (string) filemtime(WFR_PATH . $script),
                 true
             );
             wp_set_script_translations( 'wfr-' . $name . '-edit', 'wfr', WFR_PATH . 'languages' );
@@ -154,6 +155,31 @@ class Blocks {
         }
 
         return '<div ' . get_block_wrapper_attributes( ['class' => 'wfr-block wfr-block-' . $name] ) . '>' . $output . '</div>';
+
+    }
+
+    /**
+     * Loads the scripts for the chart, table and filter previews within the (iframed) block editor.
+     *
+     * The enqueue_block_assets hook also fires on the front-end, where the components enqueue their scripts themselves.
+     */
+    public function enqueue_preview_assets() {
+
+        if( ! is_admin() ) {
+            return;
+        }
+
+        $screen = function_exists('get_current_screen') ? get_current_screen() : null;
+
+        if( $screen && method_exists($screen, 'is_block_editor') && ! $screen->is_block_editor() ) {
+            return;
+        }
+
+        foreach( ['wfr-chart', 'wfr-scripts'] as $handle ) {
+            if( wp_script_is($handle, 'registered') ) {
+                wp_enqueue_script( $handle );
+            }
+        }
 
     }
 
@@ -206,7 +232,7 @@ class Blocks {
             'views'         => self::to_options( function_exists('wf_get_grid_options') ? wf_get_grid_options() : [] )
         ];
 
-        wp_add_inline_script( 'wfr-blocks-data', 'window.wfrBlocks = ' . wp_json_encode( $data, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . ';', 'before' );
+        wp_add_inline_script( 'wfr-blocks-data', 'window.wfrBlocks = ' . wfr_json( $data ) . ';', 'before' );
 
     }
 
