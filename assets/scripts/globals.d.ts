@@ -25,6 +25,16 @@ declare global {
     /** WordPress data / apiFetch helpers available inside the block editor. */
     const wp: any;
 
+    /** jQuery is provided by WordPress and used for the Elementor bridge. */
+    const jQuery: any;
+
+    /** Registered by Elementor on the front-end and inside the editor preview. */
+    const elementorFrontend: {
+        hooks: {
+            addAction(name: string, callback: ($scope?: unknown) => void): void;
+        };
+    };
+
     /** Optional lazy-load integrations that other plugins may register. */
     const lazyload: LazyLoader | undefined;
     const wpOptimizeLazyLoad: LazyLoader | undefined;

@@ -313,7 +313,9 @@ The styles of all components (`wfr-style`) are loaded on the front-end. The scri
 | `wfr-chart` | Chart.js, loaded by the charts component. |
 | `wfr-admin` | The edit screen of reviews and the theme options page. |
 
-To use the scripts in your own markup, enqueue them with `wp_enqueue_script( 'wfr-scripts' )`.
+To use the scripts in your own markup, enqueue them with `wp_enqueue_script( 'wfr-scripts' )`. The scripts initialize the charts, filters, comparison tables and comment rating fields once the document is ready, and also those that are added later by Elementor or as block previews in the block editor. Each element is initialized once. Call `window.App.initialize( element )` for markup that you add yourself.
+
+The chart component prints its data as JSON in the `data-wfr-config` attribute. Templates that still print the data as the global `window["chart{id}"]` variable keep working.
 
 ### AJAX actions
 
@@ -406,7 +408,7 @@ npm run type-check   # tsc --noEmit (esbuild does not type-check)
 The build creates:
 
 - `assets/css/waterfall-reviews.min.css` from `assets/less/waterfall-reviews.less`.
-- `assets/js/waterfall-reviews.min.js` and `assets/js/wfr-admin.min.js` from `assets/scripts/`.
+- `assets/js/waterfall-reviews.min.js` from `assets/scripts/waterfall-reviews.ts`, which bundles `assets/scripts/components/`, and `assets/js/wfr-admin.min.js` from `assets/scripts/wfr-admin.ts`.
 - `assets/js/blocks/wfr-{name}-edit.min.js` for each `assets/scripts/blocks/{name}/edit.tsx`. The block settings and attributes are registered in PHP (`classes/views/class-blocks.php`).
 
 The build output is committed, so the plugin works without a build step. A production build removes the source maps of earlier watch builds.
@@ -422,7 +424,7 @@ waterfall-reviews/
 │   ├── css/                  Compiled styles
 │   ├── js/                   Compiled scripts, block editor scripts and Chart.js (vendor/)
 │   ├── less/                 LESS sources
-│   └── scripts/              TypeScript sources (components, blocks, editor helpers, admin)
+│   └── scripts/              TypeScript sources: components/ (front-end), blocks/, editor/ (block editor helpers), types.ts, admin
 ├── classes/
 │   ├── class-plugin.php      Boots the plugin, checks for the theme and adds the configurations (after_setup_theme, priority 5)
 │   ├── class-base.php        Base class that registers actions and filters
@@ -457,6 +459,7 @@ More documentation is available in the [wiki](https://github.com/makeitworkpress
 - Scripts are only loaded on pages that use them, and the AJAX nonce is only created when the script is printed. The admin script only loads on the review edit screen and the theme options.
 - Components implement `format()` instead of `query()`, as in Waterfall Events, receive the parameters in the props filter and the `$props` variable in templates. Classic widgets sanitize their settings against the attributes of their component. Charts with an id, such as from the shortcode or the Elementor widget, are rendered again.
 - The Elementor widget base and `Views\Blocks` follow Waterfall Events. Adds `wfr_json()`.
+- Charts render in the Elementor and block editor previews, also after a widget or block changes. The single review blocks select the review by its title.
 - Requires PHP 8.1. The version is read from the plugin header (`WFR_VERSION`) and added to the assets. The build adds source maps in watch mode.
 - The plugin stays inactive with a notice when the theme is missing, also during multisite upgrades.
 

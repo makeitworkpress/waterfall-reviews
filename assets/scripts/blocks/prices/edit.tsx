@@ -2,11 +2,11 @@
  * Review Prices Block Editor
  * Attributes match Prices::get_atts()
  */
-import { BlockWrapper, Preview } from '../../editor';
+import { BlockWrapper, Preview, ReviewSelect } from '../../editor';
 
 const { __ } = wp.i18n;
 const { InspectorControls } = wp.blockEditor;
-const { PanelBody, TextControl, ToggleControl, __experimentalNumberControl: NumberControl } = wp.components;
+const { PanelBody, TextControl, ToggleControl } = wp.components;
 
 interface PricesAttributes {
     id: number;
@@ -30,13 +30,7 @@ export default function Edit({ attributes, setAttributes }: EditProps) {
         <BlockWrapper>
             <InspectorControls>
                 <PanelBody title={__('Prices Settings', 'wfr')} initialOpen={true}>
-                    <NumberControl
-                        label={__('Review ID', 'wfr')}
-                        help={__('Leave empty or 0 to use the current review.', 'wfr')}
-                        min={0}
-                        value={id || ''}
-                        onChange={(value: string) => setAttributes({ id: parseInt(value, 10) || 0 })}
-                    />
+                    <ReviewSelect value={id} onChange={(value) => setAttributes({ id: value })} />
                     <ToggleControl
                         label={__('Only Show the Best Price', 'wfr')}
                         checked={single}

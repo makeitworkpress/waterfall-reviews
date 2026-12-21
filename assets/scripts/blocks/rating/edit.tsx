@@ -2,11 +2,11 @@
  * Review Rating Block Editor
  * Attributes match Rating::get_atts()
  */
-import { BlockWrapper, Preview, TokenSelect, blockData } from '../../editor';
+import { BlockWrapper, Preview, ReviewSelect, TokenSelect, blockData } from '../../editor';
 
 const { __ } = wp.i18n;
 const { InspectorControls } = wp.blockEditor;
-const { PanelBody, SelectControl, TextControl, ToggleControl, __experimentalNumberControl: NumberControl } = wp.components;
+const { PanelBody, SelectControl, TextControl, ToggleControl } = wp.components;
 
 interface RatingAttributes {
     id: number;
@@ -52,13 +52,7 @@ export default function Edit({ attributes, setAttributes }: EditProps) {
         <BlockWrapper>
             <InspectorControls>
                 <PanelBody title={__('Rating Settings', 'wfr')} initialOpen={true}>
-                    <NumberControl
-                        label={__('Review ID', 'wfr')}
-                        help={__('Leave empty or 0 to use the current review.', 'wfr')}
-                        min={0}
-                        value={id || ''}
-                        onChange={(value: string) => setAttributes({ id: parseInt(value, 10) || 0 })}
-                    />
+                    <ReviewSelect value={id} onChange={(value) => setAttributes({ id: value })} />
                     <TokenSelect
                         label={__('Ratings to Show', 'wfr')}
                         options={SOURCES}

@@ -1,10 +1,29 @@
 /**
  * Handles our comparison table actions.
  */
-import { ajax, next } from '../utils';
+import { ajax, claimElements, next } from '../utils';
 
 class Tables {
-    public initialize(): void {
+    /** Whether the click listener of the document has been added. */
+    private listening = false;
+
+    /**
+     * Sets up every table selection form within the scope that has not been set up yet.
+     *
+     * @param scope The element or document to search in.
+     */
+    public initialize(scope: ParentNode = document): void {
+        // Prevent submitting of the default form.
+        claimElements<HTMLFormElement>('.wfr-tables-form', scope).forEach((form) => {
+            form.addEventListener('submit', (event) => event.preventDefault());
+        });
+
+        if (this.listening) {
+            return;
+        }
+
+        this.listening = true;
+
         // Load a new table whenever a review is (de)selected.
         document.addEventListener('click', (event) => {
             const item = (event.target as HTMLElement | null)?.closest<HTMLElement>(
@@ -20,11 +39,6 @@ class Tables {
 
             item.classList.toggle('active');
             this.loadTables(item);
-        });
-
-        // Prevent submitting of the default form.
-        document.querySelectorAll<HTMLFormElement>('.wfr-tables-form').forEach((form) => {
-            form.addEventListener('submit', (event) => event.preventDefault());
         });
     }
 

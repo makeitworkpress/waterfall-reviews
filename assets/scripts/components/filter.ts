@@ -7,7 +7,7 @@
  * silently drop the filter. Instead, pagination and infinite scroll both
  * simply re-run the filter request for the page they point to.
  */
-import { ajax, hide, rangeValue } from '../utils';
+import { ajax, claimElements, hide, rangeValue } from '../utils';
 import { charts } from './charts';
 
 interface FilterOptions {
@@ -30,12 +30,16 @@ class Filter {
     /** Targets that already have their infinite scroll listener bound. */
     private infiniteScrollBound = new Set<string>();
 
-    public initialize(): void {
-        document
-            .querySelectorAll<HTMLFormElement>('.wfr-filter')
-            .forEach((form) => this.listener(form));
-
-        this.ratingSlider();
+    /**
+     * Sets up every filter within the scope that has not been set up yet.
+     *
+     * @param scope The element or document to search in.
+     */
+    public initialize(scope: ParentNode = document): void {
+        claimElements<HTMLFormElement>('.wfr-filter', scope).forEach((form) => {
+            this.listener(form);
+            this.ratingSlider(form);
+        });
     }
 
     /**
@@ -291,17 +295,16 @@ class Filter {
     }
 
     /**
-     * Sets the value of our rating slider.
+     * Sets the value of the rating slider of a filter.
+     *
+     * @param form The filter form.
      */
-    private ratingSlider(): void {
-        // Also set the value on page load.
-        rangeValue('.wfr-filter-rating input');
-
-        document
-            .querySelectorAll<HTMLInputElement>('.wfr-filter-rating input')
-            .forEach((input) => {
-                input.addEventListener('change', () => rangeValue(input));
-            });
+    private ratingSlider(form: HTMLFormElement): void {
+        form.querySelectorAll<HTMLInputElement>('.wfr-filter-rating input').forEach((input) => {
+            // Also set the value on page load.
+            rangeValue(input);
+            input.addEventListener('change', () => rangeValue(input));
+        });
     }
 }
 

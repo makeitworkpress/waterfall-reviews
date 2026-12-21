@@ -101,3 +101,51 @@ export function EntitySelect({ label, help, kind, name, value, onChange }: Entit
         />
     );
 }
+
+
+interface ReviewSelectProps {
+    value: number;
+    onChange: (value: number) => void;
+}
+
+/**
+ * Selects a single review, or the current review.
+ */
+export function ReviewSelect({ value, onChange }: ReviewSelectProps) {
+    const { __ } = wp.i18n;
+    const { ComboboxControl } = wp.components;
+
+    const records: EntityRecord[] = useSelect(
+        (select: any) => {
+            const core = select('core');
+            const query = { per_page: 100, status: 'publish', orderby: 'title', order: 'asc', _fields: 'id,title' };
+            const available = core.getEntityRecords('postType', 'reviews', query) ?? [];
+            const selected = value ? core.getEntityRecords('postType', 'reviews', { ...query, status: undefined, include: [value] }) ?? [] : [];
+
+            const merged = new Map<number, EntityRecord>();
+            [...available, ...selected].forEach((record: EntityRecord) => merged.set(record.id, record));
+            return Array.from(merged.values());
+        },
+        [value],
+    );
+
+    const options: Option[] = [
+        { value: '0', label: __('Current review', 'wfr') },
+        ...records.map((record) => ({
+            value: String(record.id),
+            label: `${decodeEntities(record.title?.rendered ?? record.title?.raw ?? '') || '#' + record.id} (${record.id})`,
+        })),
+    ];
+
+    return (
+        <ComboboxControl
+            __next40pxDefaultSize
+            __nextHasNoMarginBottom
+            label={__('Review', 'wfr')}
+            help={__('The review to display. Uses the current review by default.', 'wfr')}
+            value={String(value || 0)}
+            options={options}
+            onChange={(selected: string | null) => onChange(parseInt(selected ?? '0', 10) || 0)}
+        />
+    );
+}
