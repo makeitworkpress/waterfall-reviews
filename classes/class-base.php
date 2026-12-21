@@ -40,23 +40,50 @@ abstract class Base {
 
     public function __construct() {
 
+        $this->load_data();
+        $this->register();
+        $this->fill_defaults();
+        
+        $this->apply_hooks( $this->actions );
+        $this->apply_hooks( $this->filters, 'filter' );
+
+        /**
+         * Our classes are constructed on after_setup_theme, while the customizer only applies the previewed values on wp_loaded.
+         * Hence, the data is loaded again before the page is rendered, so the customizer preview reflects the changed settings.
+         */
+        if( is_customize_preview() ) {
+            add_action( 'wp', [$this, 'refresh_data'], 0 );
+        }
+
+    }
+
+    /**
+     * Loads the customizer layout data and the theme options
+     */
+    private function load_data() {
         $layout             = get_theme_mod('waterfall_layout');
         $options            = get_option('waterfall_options');
         $this->layout       = is_array($layout) ? $layout : [];
         $this->options      = is_array($options) ? $options : [];
+    }
 
-        $this->register();
-
-        // Fill our default lay-out properties if none are saved yet
+    /**
+     * Fills our default lay-out properties if none are saved yet
+     */
+    private function fill_defaults() {
         foreach( $this->defaults as $property => $value ) {
             if( ! isset($this->layout[$property]) ) {
                 $this->layout[$property] = $value;
             }
         }
-        
-        $this->apply_hooks( $this->actions );
-        $this->apply_hooks( $this->filters, 'filter' );
+    }
 
+    /**
+     * Reloads the customizer layout data and the theme options, for example with the values previewed in the customizer
+     */
+    public function refresh_data() {
+        $this->load_data();
+        $this->fill_defaults();
     }
 
     /**
