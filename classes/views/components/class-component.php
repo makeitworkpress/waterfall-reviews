@@ -71,7 +71,7 @@ abstract class Component {
     final public function __construct( $params = [], $format = true, $render = false ) {
 
         $this->customizer   = (array) wf_get_data('customizer');
-        $this->layout       = wfr_parse_layout( wf_get_data('layout') ); // Includes defaults for settings that are not saved yet
+        $this->layout       = wfr_get_layout(); // Includes defaults for settings that are not saved yet
         $this->options      = (array) wf_get_data();
         $this->params       = is_array($params) ? $params : [];
 

@@ -14,8 +14,6 @@ class Archive_Reviews extends Base {
      */
     protected function register() {
 
-        $this->defaults = wfr_get_layout_defaults();
-
         $this->actions = [
             ['waterfall_before_archive_posts', 'before'],
             ['waterfall_after_archive_posts', 'after'],

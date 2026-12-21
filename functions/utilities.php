@@ -469,3 +469,22 @@ function wfr_get_layout_defaults( $key = '' ) {
 function wfr_parse_layout( $layout ) {
     return ( is_array($layout) ? $layout : [] ) + wfr_get_layout_defaults();
 }
+
+/**
+ * Returns the layout values, including our defaults
+ *
+ * @param string $key Optional key to retrieve a single value
+ * @return mixed All layout values or the value for the given key (null if it does not exist)
+ */
+function wfr_get_layout( $key = '' ) {
+
+    // The customizer previews changed values through the theme mod filters, which are only added on wp_loaded
+    $layout = wfr_parse_layout( is_customize_preview() ? get_theme_mod('waterfall_layout') : wf_get_data('layout') );
+
+    if( $key ) {
+        return array_key_exists($key, $layout) ? $layout[$key] : null;
+    }
+
+    return $layout;
+
+}

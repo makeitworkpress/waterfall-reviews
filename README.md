@@ -328,6 +328,7 @@ Defined in `functions/utilities.php`:
 | `wfr_get_rating_criteria()` | The rating criteria as key => name. |
 | `wfr_parse_id_list( $value, $limit )` | Converts a comma-separated string or array into unique positive integers. |
 | `wfr_parse_key_list( $value )` | Converts a comma-separated string or array into unique sanitized keys. |
+| `wfr_get_layout( $key )` | The customizer layout values including the plugin defaults, or a single value. In the customizer preview, these include the previewed values. |
 | `wfr_get_layout_defaults( $key )` | The default customizer values, or a single value. |
 | `wfr_parse_layout( $layout )` | Adds the defaults to saved customizer values. |
 
@@ -433,6 +434,7 @@ More documentation is available in the [wiki](https://github.com/makeitworkpress
 - Security: escaped templates, chart data limited to selectable meta keys, and private, draft and password protected reviews are no longer exposed through blocks, shortcodes, widgets or AJAX actions.
 - Fixes for the score calculation, pagination and sorting of filtered reviews, prices, similar reviews, the customizer preview and the translations folder. The reviews shortcode supports `height`.
 - Price, visitor ratings and criteria ratings are available in the REST API.
+- Views and components read the customizer values through `wfr_parse_layout()` and `wfr_get_layout()`, which include the defaults. In the customizer preview, the values are reloaded on `wp_loaded`, so settings that change the query are previewed as well.
 - Requires PHP 8.1. The version is read from the plugin header (`WFR_VERSION`) and added to the assets. The build adds source maps in watch mode.
 - The plugin stays inactive with a notice when the theme is missing, also during multisite upgrades.
 

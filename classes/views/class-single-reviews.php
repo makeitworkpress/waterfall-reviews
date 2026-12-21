@@ -27,8 +27,6 @@ class Single_Reviews extends Base {
      */
     protected function register() {
 
-        $this->defaults = wfr_get_layout_defaults();
-
         $this->actions = [  
             ['comment_form_top', 'comment_fields'],
             ['components_post_header_container_end', 'modify_header'],   
