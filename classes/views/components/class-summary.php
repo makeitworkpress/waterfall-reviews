@@ -95,7 +95,7 @@ class Summary extends Component {
     /**
      * Queries the details
      */
-    protected function query() {
+    protected function format() {
 
         if( ! $this->props ) {
             return;

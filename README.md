@@ -282,7 +282,7 @@ The defaults of these settings are defined in `wfr_get_layout_defaults()`. They 
 | `wfr_layout_defaults` | `array $defaults` | The default customizer values for reviews. |
 | `wfr_block_settings` | `array $settings`, `string $name` | The settings passed to `register_block_type()` for `wfr/{$name}`. |
 | `wfr_components_template_{$component}` | `string $path` | The template file of a component. `{$component}` is `charts`, `filter`, `prices`, `rating`, `summary` or `tables`. The default templates are in `templates/components/`. |
-| `wfr_components_props_{$component}` | `array $props` | The properties passed to the template of a component. |
+| `wfr_components_props_{$component}` | `array $props`, `array $params` | The properties passed to the template of a component, and the parameters of the component. |
 
 The shortcodes pass `charts`, `reviews` and `tables` to `shortcode_atts()`, so the WordPress filters `shortcode_atts_charts`, `shortcode_atts_reviews` and `shortcode_atts_tables` apply. The plugin also respects the `wp_custom_fields_save_defaults` filter of WP Custom Fields when it saves the customizer defaults.
 
@@ -359,17 +359,19 @@ $summary = new Components\Summary( ['id' => get_the_ID()] );
 $markup  = $summary->render( false );
 ```
 
-Templates are in `templates/components/{name}.php`. The plugin does **not** look for templates in the theme. Override a template with a filter. In a template, the properties of the component are available as a variable named after the component, such as `$prices`.
+Templates are in `templates/components/{name}.php`. The plugin does **not** look for templates in the theme. Override a template with a filter. In a template, the properties of the component are available as `$props`, and as a variable named after the component, such as `$prices`.
+
+A custom component extends `Component` and implements `initialize()`, which sets the default parameters, and `format()`, which queries the data and sets the properties. The attributes for blocks, shortcodes and widgets are defined in `get_atts()`. Each attribute has a `type` (`string`, `boolean`, `integer`, `number` or `array`) and a `default`, and optionally `enum`, `min`, `max`, `items` (`integer`, `key` or `string`) and `format` (`text`, `key`, `textarea`, `url`, `json` or `locale`). Components that still implement the deprecated `query()` method keep working.
 
 ```php
 add_filter( 'wfr_components_template_prices', function( $path ) {
     return get_stylesheet_directory() . '/waterfall-reviews/prices.php';
 } );
 
-add_filter( 'wfr_components_props_prices', function( $props ) {
+add_filter( 'wfr_components_props_prices', function( $props, $params ) {
     $props['prices'] = array_slice( $props['prices'], 0, 3 );
     return $props;
-} );
+}, 10, 2 );
 ```
 
 ### Stored data
@@ -450,6 +452,7 @@ More documentation is available in the [wiki](https://github.com/makeitworkpress
 - Views and components read the customizer values through `wfr_parse_layout()` and `wfr_get_layout()`, which include the defaults. In the customizer preview, the values are reloaded on `wp_loaded`, so settings that change the query are previewed as well.
 - The AJAX actions, the customizer defaults and the rating calculations moved to `classes/controllers/` (`Controllers\Ajax`, `Controllers\Customizer` and `Controllers\Score`), and the REST API meta to `Controllers\Reviews`. The old class names remain available as aliases.
 - Scripts are only loaded on pages that use them, and the AJAX nonce is only created when the script is printed. The admin script only loads on the review edit screen and the theme options.
+- Components implement `format()` instead of `query()`, as in Waterfall Events, receive the parameters in the props filter and the `$props` variable in templates. Classic widgets sanitize their settings against the attributes of their component. Charts with an id, such as from the shortcode or the Elementor widget, are rendered again.
 - Requires PHP 8.1. The version is read from the plugin header (`WFR_VERSION`) and added to the assets. The build adds source maps in watch mode.
 - The plugin stays inactive with a notice when the theme is missing, also during multisite upgrades.
 

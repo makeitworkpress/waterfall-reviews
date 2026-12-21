@@ -119,7 +119,7 @@ class Charts extends Component {
     /**
      * Setups our initial data - displaying the dropdown selector. This formats the data
      */
-    protected function query() {
+    protected function format() {
 
         foreach( ['categories', 'form', 'id', 'include', 'meta', 'normal', 'label', 'select', 'tags', 'weight', 'weighted'] as $param ) {
             if( in_array($param, ['categories', 'include', 'tags']) ) {

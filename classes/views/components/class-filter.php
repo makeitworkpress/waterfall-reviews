@@ -96,7 +96,7 @@ class Filter extends Component {
     /**
      * Define the properties
      */
-    protected function query() {
+    protected function format() {
 
         $this->props                = $this->params;
         $this->props['id']          = wp_unique_id('wfr-filter-');

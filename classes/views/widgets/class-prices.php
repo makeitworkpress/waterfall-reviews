@@ -101,7 +101,8 @@ class Prices extends WP_Widget {
 			$summary->render();
 		}
 
-      $prices = new Components\Prices( $instance );
+      // The settings are sanitized as the attributes of the prices component
+      $prices = new Components\Prices( $this->component_settings('Waterfall_Reviews\Views\Components\Prices', $instance) );
 			$prices->render();			
         
       echo $args['after_widget'];

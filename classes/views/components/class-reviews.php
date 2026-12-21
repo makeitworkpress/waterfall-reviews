@@ -280,7 +280,7 @@ class Reviews extends Component {
     /**
      * Queries and formats our data
      */
-    protected function query() {
+    protected function format() {
 
         // Custom image
         if( $this->params['featured'] == 'logo' && is_array($this->params['post_properties']['image']) && $this->params['post_properties']['image'] ) {

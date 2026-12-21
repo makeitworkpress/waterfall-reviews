@@ -132,30 +132,32 @@ class Similar extends WP_Widget {
 			'view'			=> 'grid'
 		] );
 
-		$options = wf_get_data();
-		$number  = intval($instance['number']) > 0 ? intval($instance['number']) : 3;
+		$number = intval($instance['number']) > 0 ? intval($instance['number']) : 3;
 
-		// Default properties
-		$instance['post_properties']['content_atoms'] = $instance['excerpt'] ? ['content' => ['atom' => 'content', 'properties' => ['type' => 'excerpt']]] : [];
-		$instance['post_properties']['header_atoms']  = [
-			'title' 		=> ['atom' => 'title', 
-			'properties' 	=> ['attributes' => ['itemprop' => 'name headline', 'class' => 'entry-title'], 'tag' => 'h4', 'link' => 'post']]
-		];
-		$instance['post_properties']['image'] 				= [
-			'enlarge' 	=> $instance['enlarge'],
-			'float'		=> 'none',
-			'lazyload'  => isset($options['optimize']['lazyLoad']) && $options['optimize']['lazyLoad'] ? true : false,
-			'link'		=> 'post',
-			'size'		=> 'medium'
-		];
-		$instance['post_properties']['grid'] 			= 'full';
-		
+		// The settings are converted into the parameters of the reviews component, which sanitizes them as its attributes
+		$params = Components\Reviews::settings_to_params( [
+			'button'		=> $instance['button'] ? $instance['button_label'] : '',
+			'excerpt'		=> $instance['excerpt'],
+			'featured'		=> $instance['featured'],
+			'grid'			=> 'full',
+			'image_enlarge'	=> $instance['enlarge'],
+			'image_float'	=> 'none',
+			'image_size'	=> 'medium',
+			'number'		=> $number,
+			'pagination'	=> true,
+			'price'			=> $instance['price'],
+			'price_button'	=> $instance['price_button'],
+			'rating'		=> $instance['rating'],
+			'summary'		=> $instance['summary'],
+			'title'			=> 'h4',
+			'view'			=> $instance['view']
+		] );
+
 		// Query Properties
-		$instance['query_args']['post__not_in']  		= [$post->ID];
-		$instance['query_args']['posts_per_page'] 		= $number;
+		$params['query_args']['post__not_in']  		= [$post->ID];
 
 		// Widgets do not use schema
-		$instance['schema']								= false;
+		$params['schema']							= false;
 
 		// Set-ups related reviews.
 		if( $instance['related'] ) {
@@ -168,8 +170,8 @@ class Similar extends WP_Widget {
 			}
 
 			if( $related ) {
-				$instance['query_args']['post__in']      = $related;
-				$instance['query_args']['ep_integrate']  = true;
+				$params['query_args']['post__in']      = $related;
+				$params['query_args']['ep_integrate']  = true;
 			} else {
 				// Related reviews share one of the terms of this review
 				$tax_query = [];
@@ -190,7 +192,7 @@ class Similar extends WP_Widget {
 				}
 
 				$tax_query['relation']					= 'OR';
-				$instance['query_args']['tax_query'] 	= $tax_query;
+				$params['query_args']['tax_query'] 	= $tax_query;
 			}
 
 		// Displays similar reviews. Returns nothing if there are no similar widgets to show.
@@ -198,7 +200,7 @@ class Similar extends WP_Widget {
 			// The post__not_in argument is ignored when post__in is set, so the current review is removed here
 			$similar = array_values( array_diff( wfr_parse_id_list( get_post_meta($post->ID, 'similar', true) ), [$post->ID] ) );
 			if( $similar  ) {
-				$instance['query_args']['post__in']		= $similar;
+				$params['query_args']['post__in']		= $similar;
 			} else {
 				return;
 			}
@@ -208,7 +210,7 @@ class Similar extends WP_Widget {
         
 	$this->title_display( $args, $instance );
 
-    $reviews = new Components\Reviews( $instance );
+    $reviews = new Components\Reviews( $params );
     $reviews->render();
         
     echo $args['after_widget'];

@@ -83,7 +83,7 @@ class Prices extends Component {
     /**
      * Queries and formats our data
      */
-    protected function query() {
+    protected function format() {
 
         if( ! $this->params['id'] ) {
             return;

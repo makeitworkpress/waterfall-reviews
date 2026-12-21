@@ -110,7 +110,7 @@ class Tables extends Component {
     /**
      * Receives our properties and data from the database
      */
-    protected function query() {
+    protected function format() {
 
         $this->props['class']           = $this->params['view'];
 

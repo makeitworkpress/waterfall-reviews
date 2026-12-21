@@ -110,6 +110,24 @@ trait Widget {
     }    
 
     /** 
+     * Sanitizes the settings of a widget against the attributes of a component, see Component::get_atts().
+     * Only the settings that are saved for the widget are returned, so the component uses its own defaults for the others.
+     * Empty labels are kept, as these hide the label in widgets.
+     * 
+     * @param string    $component  The class of the component
+     * @param array     $instance   The saved settings of the widget
+     * 
+     * @return array    The sanitized settings
+     */ 
+    public function component_settings( $component, $instance ) {
+
+        $instance = is_array($instance) ? $instance : [];
+
+        return array_intersect_key( $component::sanitize_attributes($instance), $instance );
+
+    }
+
+    /** 
      * Renders the title on the front-end
      * 
      * @param array $args     Widget arguments.

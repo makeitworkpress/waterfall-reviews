@@ -27,15 +27,15 @@ abstract class Component {
 
     /**
      * Contains general customizer options
-     * @access private
-     */
-    protected $customizer;
-
-    /**
-     * Contains our customizer layout options
      * @access protected
      */
-    protected $layout;
+    protected $customizer = [];
+
+    /**
+     * Contains our customizer layout options, including the defaults of this plugin
+     * @access protected
+     */
+    protected $layout = [];
 
     /**
      * Contains our general options
@@ -45,7 +45,7 @@ abstract class Component {
 
     /**
      * Contains the parameters for a component
-     * @access protected
+     * @access public
      */
     public $params = [];
 
@@ -64,11 +64,11 @@ abstract class Component {
     /**
      * Set up our parameters and component
      *
-     * @param array     $params     The parameters for our material grid
+     * @param array     $params     The parameters for our component
      * @param boolean   $format     If we want to query and format by default
      * @param boolean   $render     If we want to render by default
      */
-    final public function __construct( $params = [], $format = true, $render = false ) {
+    public function __construct( $params = [], $format = true, $render = false ) {
 
         $this->customizer   = (array) wf_get_data('customizer');
         $this->layout       = wfr_get_layout(); // Includes defaults for settings that are not saved yet
@@ -79,29 +79,40 @@ abstract class Component {
 
         // If format is true, we query and format
         if( $format ) {
-            $this->query();
+            $this->format();
         }
 
+        // Default template
         $this->class    = strtolower( (new ReflectionClass($this))->getShortName() );
-        $this->template = apply_filters( 'wfr_components_template_' . $this->class, WFR_PATH . 'templates/components/' . $this->class  . '.php');
-        $this->props    = apply_filters( 'wfr_components_props_' . $this->class, $this->props);
+        $this->template = apply_filters( 'wfr_components_template_' . $this->class, WFR_PATH . 'templates/components/' . $this->class  . '.php' );
+        $this->props    = apply_filters( 'wfr_components_props_' . $this->class, $this->props, $this->params );
 
         // If render is true, we render by default
-        if( $render && $this->props ) {
+        if( $render ) {
             $this->render();
         }
 
     }
 
     /**
-     * This function initializes our components, sets it paramenters
+     * This function initializes our components, and set its default parameters
      */
     abstract protected function initialize();
 
     /**
-     * This function should be present at children - it queries components data from the database and formates its for use
+     * Queries the data of the component from the database and formats it for use, setting the properties.
+     * Child classes override this method. Components that still define the deprecated query() method keep working.
      */
-    abstract protected function query();
+    protected function format() {
+        $this->query();
+    }
+
+    /**
+     * Queries and formats the data of the component.
+     *
+     * @deprecated 0.3.1 Override format() instead.
+     */
+    protected function query() {}
 
     /**
      * Returns the id of the current post, or 0 if there is no current post
@@ -117,8 +128,9 @@ abstract class Component {
      * Returns the schema of the attributes that can be set through blocks, widgets and shortcodes.
      * Each attribute has a type (string, boolean, integer, number or array) and a default, and optionally:
      * - enum: the allowed values (string)
-     * - items: the type of array items, either integer (such as post or term ids) or key (such as meta keys)
-     * - format: key (sanitize_key) or text (sanitize_text_field, the default) for strings
+     * - enum: the allowed values (string, or the items of an array)
+     * - items: the type of array items: integer (such as post or term ids), key (such as meta keys) or string
+     * - format: text (sanitize_text_field, the default), key (sanitize_key), textarea, url, json or locale for strings
      * - min, max: limits for integers and numbers
      *
      * @return array The attribute schema
@@ -198,14 +210,25 @@ abstract class Component {
                 $value = is_numeric($value) ? floatval($value) : floatval($att['default']);
                 break;
             case 'array':
-                return isset($att['items']) && $att['items'] === 'integer' ? wfr_parse_id_list($value, 500) : wfr_parse_key_list($value);
+                if( isset($att['items']) && $att['items'] === 'integer' ) {
+                    return wfr_parse_id_list( $value, 500 );
+                }
+
+                if( isset($att['items']) && $att['items'] === 'key' ) {
+                    $value = wfr_parse_key_list( $value );
+                } else {
+                    $value = is_array($value) ? array_values( array_filter($value, 'is_scalar') ) : [];
+                    $value = array_values( array_unique( array_filter( array_map( 'sanitize_text_field', $value ) ) ) );
+                }
+
+                return isset($att['enum']) ? array_values( array_intersect($value, $att['enum']) ) : $value;
             default:
 
                 if( ! is_scalar($value) ) {
                     return $att['default'];
                 }
 
-                $value = isset($att['format']) && $att['format'] === 'key' ? sanitize_key($value) : sanitize_text_field($value);
+                $value = self::sanitize_string( (string) $value, isset($att['format']) ? $att['format'] : 'text' );
 
                 if( isset($att['enum']) && ! in_array($value, $att['enum'], true) ) {
                     return $att['default'];
@@ -224,6 +247,35 @@ abstract class Component {
         }
 
         return $value;
+
+    }
+
+    /**
+     * Sanitizes a string according to its format
+     *
+     * @param string $value  The value
+     * @param string $format The format
+     *
+     * @return string The sanitized string
+     */
+    private static function sanitize_string( $value, $format ) {
+
+        switch( $format ) {
+            case 'key':
+                return sanitize_key( $value );
+            case 'textarea':
+                return sanitize_textarea_field( $value );
+            case 'url':
+                return esc_url_raw( $value );
+            case 'json':
+                // Only a valid JSON array is accepted, which is encoded again so nothing but JSON can be printed
+                $decoded = json_decode( $value, true );
+                return is_array($decoded) ? (string) wp_json_encode( $decoded ) : '';
+            case 'locale':
+                return preg_match( '/^[a-z]{2,3}(-[a-z]{2,4})?$/i', $value ) ? $value : '';
+            default:
+                return sanitize_text_field( $value );
+        }
 
     }
 
@@ -312,19 +364,17 @@ abstract class Component {
     /**
      * Renders a component
      *
-     * @param boolean   $return     If we return the given template instead of rendering it
+     * @param boolean   $render  If set to false, returns the given template
+     * @return string|null The rendered template if $render is false
      */
     public function render( $render = true ) {
 
-        if( ! $this->props ) {
+        if( ! $this->props || ! file_exists($this->template) ) {
             return $render ? null : '';
         }
 
-        if( ! file_exists($this->template) ) {
-            return $render ? null : '';
-        }
-
-        // Cast our object properties into the class variable, so they are accessible by the template file under the class name
+        // The properties are available in the template as $props, and under the name of the component, such as $prices
+        $props          = $this->props;
         ${$this->class} = $this->props;
 
         if( ! $render ) {
@@ -336,6 +386,8 @@ abstract class Component {
         if( ! $render ) {
             return ob_get_clean();
         }
+
+        return null;
 
     }
 

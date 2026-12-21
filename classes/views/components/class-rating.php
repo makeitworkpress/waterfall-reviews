@@ -108,7 +108,7 @@ class Rating extends Component {
     /**
      * Queries and formats our data
      */
-    protected function query() {
+    protected function format() {
 
         // Without a review or custom values, there is nothing to rate
         if( ! $this->params['id'] && ! $this->params['values'] ) {
