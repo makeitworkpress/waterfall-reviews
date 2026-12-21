@@ -179,9 +179,15 @@ class Reviews extends Component {
      */
     protected function initialize() {
 
-        // Schema indicators
+        /**
+         * Reviews are described as JSON-LD on single reviews by Views\Schema, so lists do not add microdata for ratings and
+         * prices. As the theme does for its archives, the posts in lists are described as blog posts (with the BlogPosting
+         * scheme) or as creative works, which only describes the posts themselves.
+         */
         $no_schema  = isset($this->options['scheme_post_types_disable']) && is_array($this->options['scheme_post_types_disable']) ? $this->options['scheme_post_types_disable'] : [];
         $scheme     = isset($this->options['review_scheme']) && $this->options['review_scheme'] ? $this->options['review_scheme'] : 'CreativeWork';
+        $schema     = ! in_array( 'reviews', $no_schema, true );
+        $blog       = $schema && $scheme === 'BlogPosting';
 
         // Our default parameters
         $this->params   = WP_Components\Build::multi_parse_args( $this->params, [
@@ -195,12 +201,12 @@ class Reviews extends Component {
             'none'              => isset($this->layout['reviews_archive_content_none']) && $this->layout['reviews_archive_content_none'] ? $this->layout['reviews_archive_content_none'] : __('No reviews found.', 'wfr'),
             'post_properties'   => [
                 'attributes'    => [
-                    'itemprop'  => $scheme == 'BlogPosting' ? 'blogPost' : '',
-                    'itemtype'  => 'http://schema.org/' . $scheme,
+                    'itemprop'  => $blog ? 'blogPost' : '',
+                    'itemtype'  => $blog ? 'http://schema.org/BlogPosting' : 'http://schema.org/CreativeWork',
                     'style'     => ['min-height' => isset($this->layout['reviews_archive_content_height']) && $this->layout['reviews_archive_content_height'] ? $this->layout['reviews_archive_content_height'] . 'px;' : '']
 
                 ],
-                'blog_schema'   => $scheme == 'BlogPosting' ? true : false,
+                'blog_schema'   => $blog,
                 'content_atoms' => isset($this->layout['reviews_archive_content_content']) && $this->layout['reviews_archive_content_content'] == 'excerpt' ? ['content' => ['atom' => 'content', 'properties' => ['type' => 'excerpt']]] : [],
                 'footer_atoms'  => [],
                 'grid'          => isset($this->layout['reviews_archive_content_columns']) && $this->layout['reviews_archive_content_columns'] ? $this->layout['reviews_archive_content_columns'] : 'third',
@@ -227,7 +233,7 @@ class Reviews extends Component {
             'price'         => isset($this->layout['reviews_archive_content_price']) && $this->layout['reviews_archive_content_price'] ? true : false,   // Displays the price
             'price_button'  => isset($this->layout['reviews_archive_content_price_button']) && $this->layout['reviews_archive_content_price_button'] ? $this->layout['reviews_archive_content_price_button'] : '',           // Displays the button to one supplier
             'rating'        => isset($this->layout['reviews_archive_content_rating']) && $this->layout['reviews_archive_content_rating'] ? true : false,                                                  // Displays the rating within a review
-            'schema'        => in_array( 'reviews', $no_schema ) ? false : true,
+            'schema'        => $schema,   // The microdata of the posts molecule
             'summary'       => isset($this->layout['reviews_archive_content_summary']) && $this->layout['reviews_archive_content_summary'] ? true : false,                                                 // Adds the summary of our review
             'query'         => '',
             'query_args'     => [
@@ -246,7 +252,7 @@ class Reviews extends Component {
                     'attributes'    => ['class' => 'entry-author'],
                     'description'   => false,
                     'imageFloat'    => 'left',
-                    'schema'        => in_array('reviews', $no_schema) ? false : true,
+                    'schema'        => $schema,
                 ]
             ];
 
@@ -260,7 +266,7 @@ class Reviews extends Component {
                 'atom'              => 'date',
                 'properties'        => [
                     'attributes'    => ['class' => 'entry-time'],
-                    'schema'        => in_array('reviews', $no_schema) ? false : true
+                    'schema'        => $schema
                 ]
             ];
         }
@@ -358,7 +364,6 @@ class Reviews extends Component {
             'button'        => $this->params['price_button'] ? true : false,
             'button_label'  => $this->params['price_button'],
             'names'         => false,
-            'schema'        => $this->params['schema'] ? true : false,
             'single'        => true
         ]);
         $prices->render();
@@ -375,7 +380,7 @@ class Reviews extends Component {
         }
 
         WP_Components\Build::atom( 'meta', [
-            'attributes'  => ['itemprop' => 'description', 'class' => 'wfr-item-summary'],
+            'attributes'  => ['itemprop' => $this->params['schema'] ? 'description' : '', 'class' => 'wfr-item-summary'],
             'key'         => 'summary',
         ] );
 
@@ -390,7 +395,7 @@ class Reviews extends Component {
             return;
         }
 
-        $rating = new Rating(['names' => false, 'schema' => $this->params['schema'] ? 'aggregate' : false]);
+        $rating = new Rating(['names' => false]);
         $rating->render();
     }
 

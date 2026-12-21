@@ -14,6 +14,7 @@ interface SummaryAttributes {
     details: boolean;
     advantages_title: string;
     disadvantages_title: string;
+    /** Deprecated: structured data is added as JSON-LD to single reviews. */
     schema: boolean;
 }
 
@@ -23,7 +24,7 @@ interface EditProps {
 }
 
 export default function Edit({ attributes, setAttributes }: EditProps) {
-    const { id, summary, details, advantages_title, disadvantages_title, schema } = attributes;
+    const { id, summary, details, advantages_title, disadvantages_title } = attributes;
 
     return (
         <BlockWrapper>
@@ -56,12 +57,6 @@ export default function Edit({ attributes, setAttributes }: EditProps) {
                             />
                         </>
                     )}
-                    <ToggleControl
-                        label={__('Add Schema.org Markup', 'wfr')}
-                        help={__('Only enable this if the review template does not add review markup already.', 'wfr')}
-                        checked={schema}
-                        onChange={(value: boolean) => setAttributes({ schema: value })}
-                    />
                 </PanelBody>
             </InspectorControls>
 

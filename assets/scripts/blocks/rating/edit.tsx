@@ -14,6 +14,7 @@ interface RatingAttributes {
     criteria: string[];
     names: boolean;
     style: string;
+    /** Deprecated: structured data is added as JSON-LD to single reviews. */
     schema: string;
     nothing: string;
 }
@@ -39,14 +40,8 @@ const STYLES = [
     { value: 'percentages', label: __('Percentages', 'wfr') },
 ];
 
-const SCHEMAS = [
-    { value: '', label: __('None', 'wfr') },
-    { value: 'aggregate', label: __('Aggregate Rating', 'wfr') },
-    { value: 'review', label: __('Review Rating', 'wfr') },
-];
-
 export default function Edit({ attributes, setAttributes }: EditProps) {
-    const { id, source, criteria, names, style, schema, nothing } = attributes;
+    const { id, source, criteria, names, style, nothing } = attributes;
 
     return (
         <BlockWrapper>
@@ -84,13 +79,6 @@ export default function Edit({ attributes, setAttributes }: EditProps) {
                         help={__('Leave empty to use the default text.', 'wfr')}
                         value={nothing}
                         onChange={(value: string) => setAttributes({ nothing: value })}
-                    />
-                    <SelectControl
-                        label={__('Schema.org Markup', 'wfr')}
-                        help={__('Only add markup if the review template does not add rating markup already.', 'wfr')}
-                        value={schema}
-                        options={SCHEMAS}
-                        onChange={(value: string) => setAttributes({ schema: value })}
                     />
                 </PanelBody>
             </InspectorControls>

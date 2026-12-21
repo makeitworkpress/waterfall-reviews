@@ -7,14 +7,10 @@ defined( 'ABSPATH' ) or die( 'Go eat veggies!' );
 if( ! $summary['description'] && ! $summary['advantages'] && ! $summary['disadvantages'] ) {
     return;
 } ?>
-<div class="wfr-summary" <?php if($summary['schema']) { ?>itemprop="review" itemscope="itemscope" itemtype="http://schema.org/Review"<?php } ?>>
-
-    <?php if( $summary['author'] && $summary['schema'] ) { ?>
-        <meta itemprop="author" content="<?php echo esc_attr($summary['author']); ?>" />
-    <?php } ?>
+<div class="wfr-summary">
 
     <?php if( $summary['description'] ) { ?>
-        <p class="wfr-summary-description" <?php if($summary['schema']) { ?>itemprop="description"<?php } ?>>
+        <p class="wfr-summary-description">
             <?php echo wp_kses_post($summary['description']); ?>
         </p>
     <?php } ?>

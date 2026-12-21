@@ -31,7 +31,7 @@ class Summary extends Component {
             'details'               => ['type' => 'boolean', 'default' => true],              // Advantages and disadvantages
             'advantages_title'      => ['type' => 'string', 'default' => ''],                 // Defaults to the customizer setting
             'disadvantages_title'   => ['type' => 'string', 'default' => ''],                 // Defaults to the customizer setting
-            'schema'                => ['type' => 'boolean', 'default' => false]              // Off by default, as the review template already adds schema
+            'schema'                => ['type' => 'boolean', 'default' => false]              // Deprecated: structured data is added as JSON-LD by Views\Schema
         ];
     }
 
@@ -63,7 +63,7 @@ class Summary extends Component {
             'details'               => true,
             'disadvantages_title'   => isset($this->layout['reviews_dis_title']) ? $this->layout['reviews_dis_title'] : '',
             'id'                    => 0,
-            'schema'                => true,
+            'schema'                => false,   // Deprecated: structured data is added as JSON-LD by Views\Schema
             'summary'               => true
         ] );
 
@@ -79,7 +79,7 @@ class Summary extends Component {
             'description'           => '',
             'disadvantages'         => [],
             'disadvantages_title'   => '',
-            'schema'                => $this->params['schema'],
+            'schema'                => false,   // Deprecated, kept for custom templates
             'summary'               => ''
         ];
 
@@ -102,11 +102,6 @@ class Summary extends Component {
         }
 
         $id = $this->params['id'];
-
-        // The author is required for the review schema
-        if( $this->params['schema'] && ! $this->props['author'] ) {
-            $this->props['author'] = get_the_author_meta( 'display_name', (int) get_post_field('post_author', $id) );
-        }
 
         if( $this->params['advantages_title'] ) {
             $this->props['advantages_title'] = $this->params['advantages_title'];

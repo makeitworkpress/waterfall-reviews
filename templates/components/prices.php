@@ -9,13 +9,9 @@ if( ! $prices['prices'] ) {
 } ?>
 <div class="wfr-prices">
     <?php foreach( $prices['prices'] as $price ) { ?>
-        <?php $schema = $prices['schema'] && ( ! isset($price['schema']) || $price['schema'] ); ?>
-        <div class="wfr-price <?php echo esc_attr($price['class']); ?>"<?php if($schema) { ?> itemprop="offers" itemscope="itemscope" itemtype="http://schema.org/Offer"<?php } ?>>
-            <?php if( $schema && ! empty($price['code']) ) { ?>
-                <meta itemprop="priceCurrency" content="<?php echo esc_attr($price['code']); ?>" />
-            <?php } ?>
+        <div class="wfr-price <?php echo esc_attr($price['class']); ?>">
             <?php if( $price['name'] ) { ?>
-                <span class="wfr-price-name"<?php if($schema) { ?> itemprop="name"<?php } ?>>
+                <span class="wfr-price-name">
                     <?php echo esc_html($price['name']); ?>
                 </span>
             <?php } ?>
@@ -28,7 +24,7 @@ if( ! $prices['prices'] ) {
                 <?php if( $price['currency'] ) { ?>
                     <span class="wfr-price-currency"><?php echo esc_html( trim($price['currency']) ); ?></span>
                 <?php } ?>
-                <span class="wfr-price-number"<?php if($schema) { ?> itemprop="price"<?php } ?>>
+                <span class="wfr-price-number">
                     <?php echo esc_html($price['value']); ?>
                 </span>
                 <?php if( $price['unit'] ) { ?>

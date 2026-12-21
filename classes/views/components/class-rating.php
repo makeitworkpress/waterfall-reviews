@@ -42,7 +42,7 @@ class Rating extends Component {
             'criteria'  => ['type' => 'array', 'default' => [], 'items' => 'key'],                                // Limits the criteria to these criteria keys
             'names'     => ['type' => 'boolean', 'default' => true],                                              // Displays the names of ratings
             'style'     => ['type' => 'string', 'default' => '', 'enum' => array_merge([''], self::STYLES)],      // Defaults to the style in the options
-            'schema'    => ['type' => 'string', 'default' => '', 'enum' => ['', 'aggregate', 'review']],         // Off by default, as the review template already adds schema
+            'schema'    => ['type' => 'string', 'default' => '', 'enum' => ['', 'aggregate', 'review']],         // Deprecated: structured data is added as JSON-LD by Views\Schema
             'nothing'   => ['type' => 'string', 'default' => '']                                                  // Text if no ratings are found
         ];
     }
@@ -87,7 +87,7 @@ class Rating extends Component {
             'min'           => 1,
             'names'         => true,
             'nothing'       => __('No ratings have been found', 'wfr'),
-            'schema'        => 'aggregate',                         // Accepts aggregate or review
+            'schema'        => false,                               // Deprecated: structured data is added as JSON-LD by Views\Schema
             'source'        => ['overall'],                         // Determines our source and the use microschemes. Accepts [overall, criteria, users] to load our rating for these aspects
             'style'         => isset($this->options['rating_style']) ? $this->options['rating_style'] : '',      // If defined, overwrites our style from the options. Accepts stars, bars, circles, numbers, smileys, percentages
             'values'        => []                                   // Accepts custom rating values, matching their keys (overall, users, sanitized criteria name)
@@ -115,12 +115,10 @@ class Rating extends Component {
             return;
         }
 
-        $schema = in_array($this->params['schema'], ['aggregate', 'review'], true) ? $this->params['schema'] : false;
-
         // Our parameters equal our props in this case
         $this->props            = $this->params;
         $this->props['ratings'] = [];
-        $this->props['schema']  = $schema ? 'itemprop="' . $schema . 'Rating" itemscope="itemscope" itemtype="http://schema.org/' . ( $schema === 'aggregate' ? 'Aggregate' : '' ) . 'Rating"' : '';
+        $this->props['schema']  = ''; // Deprecated, kept for custom templates
 
         // Set-up our overall rating values
         if( in_array('overall', (array) $this->params['source']) ) {

@@ -17,12 +17,6 @@ class Single_Reviews extends Base {
     private $noSchema;
 
     /**
-     * Whether the prices of the review have been rendered with schema, as offers should only be added once
-     * @access private
-     */
-    private $offers_schema = false;
-
-    /**
      * Registers our associated custom fields, actions and filters
      */
     protected function register() {
@@ -74,9 +68,12 @@ class Single_Reviews extends Base {
     }
 
     /**
-     * Sets our article microscheme if it is not a Blog Post
-     * @param   string  $schema The scheme
-     * @return  string  $schema The altered scheme
+     * Describes the page of a review as an Article, if the Article scheme is selected. The review itself, with the reviewed
+     * item, its ratings and prices, is described as JSON-LD by Views\Schema. The microdata of the theme only describes the page,
+     * so the other schemes, which are the type of the reviewed item, keep the default of the theme.
+     *
+     * @param   string  $schema The microdata attributes of the page
+     * @return  string  $schema The altered microdata attributes
      */
     public function article_schema($schema) {
 
@@ -90,8 +87,8 @@ class Single_Reviews extends Base {
             return $schema;     
         }
 
-        if( isset($this->options['review_scheme']) && $this->options['review_scheme'] && $this->options['review_scheme'] != 'BlogPosting' ) {
-            $schema = 'itemscope="itemscope" itemtype="' . esc_attr('http://schema.org/' . preg_replace('/[^A-Za-z]/', '', $this->options['review_scheme'])) . '"';
+        if( isset($this->options['review_scheme']) && $this->options['review_scheme'] === 'Article' ) {
+            $schema = 'itemscope="itemscope" itemtype="http://schema.org/Article"';
         }
 
         return $schema;
@@ -157,36 +154,17 @@ class Single_Reviews extends Base {
         }  
         
         if( $source ) {
-            $rating = new Components\Rating( ['source' => $source, 'schema' => in_array('reviews', $this->noSchema) ? false : 'aggregate'] );
+            $rating = new Components\Rating( ['source' => $source] );
             $rating->render();
         }
 
         // Displays the prices
         if( ! $this->layout['reviews_header_prices_disable'] ) {
             $prices = new Components\Prices( [
-                'best' => isset($this->layout['reviews_prices_best']) ? $this->layout['reviews_prices_best'] : false, 
-                'schema' => $this->offers_schema()
+                'best' => isset($this->layout['reviews_prices_best']) ? $this->layout['reviews_prices_best'] : false
             ]);
             $prices->render();
         }
-
-    }
-
-    /**
-     * Returns whether prices should be rendered with schema. Prices may be displayed several times on a review,
-     * but are only added once as offers to the schema.
-     *
-     * @return boolean
-     */
-    private function offers_schema() {
-
-        if( in_array('reviews', $this->noSchema) || $this->offers_schema ) {
-            return false;
-        }
-
-        $this->offers_schema = true;
-
-        return true;
 
     }
 
@@ -223,8 +201,7 @@ class Single_Reviews extends Base {
             } 
 
             $rating = new Components\Rating( [
-                'source' => $source, 
-                'schema' => $this->layout['reviews_header_rating'] || in_array('reviews', $this->noSchema) ? false : 'aggregate'
+                'source' => $source
             ] );
             $rating->render();           
 
@@ -238,7 +215,7 @@ class Single_Reviews extends Base {
 
         // Loads the prices within our review
         if( $this->layout['reviews_content_prices'] ) {
-            $prices = new Components\Prices(['best' => $this->layout['reviews_prices_best'], 'schema' => $this->offers_schema()]);
+            $prices = new Components\Prices(['best' => $this->layout['reviews_prices_best']]);
             $prices->render();
         }             
 
@@ -306,8 +283,7 @@ class Single_Reviews extends Base {
             }
 
             $rating = new Components\Rating( [
-                'source' => $source,
-                'schema' => $this->layout['reviews_header_rating'] || ! $this->layout['reviews_content_rating_disable'] || in_array('reviews', $this->noSchema) ? false : 'aggregate'
+                'source' => $source
             ] );
             $rating->render();           
 
@@ -319,7 +295,7 @@ class Single_Reviews extends Base {
         }
         
         if( $this->layout['reviews_content_prices_after'] ) {
-            $prices = new Components\Prices( ['best' => $this->layout['reviews_prices_best'], 'schema' => $this->offers_schema()] );
+            $prices = new Components\Prices( ['best' => $this->layout['reviews_prices_best']] );
             $prices->render();
         }        
 
@@ -544,25 +520,13 @@ class Single_Reviews extends Base {
         // If we have a rating value, we render the text
         if( $values['overall'] ) {
 
-            // Additional structured data
-            if( ! in_array('reviews', $this->noSchema) ) {
-                $text  = '<div class="wfr-comment-text-body" itemprop="reviewBody">' . $text . '</div>';
-            }
-
+            // The visitor ratings are part of the aggregate rating in the JSON-LD of Views\Schema, so no microdata is added here
             $component = new Components\Rating( [
-                'schema' => in_array('reviews', $this->noSchema) ? false : 'review', 
                 'source' => $source, 
                 'values' => $values
             ] );            
             
-            $text      = $component->render(false) . $text;
-
-            // Additional structured data
-            if( ! in_array('reviews', $this->noSchema) ) {
-                // The comment author name is set by visitors, so it should be escaped
-                $author = '<span class="components-structured-data" itemprop="author" itemscope="itemscope" itemtype="https://schema.org/Person"><meta itemprop="name" content="' . esc_attr( get_comment_author($id) ) . '" /></span>';
-                $text   = '<div class="wfr-comment-text" itemprop="review" itemscope="itemscope" itemtype="https://schema.org/Review">' . $author . $text . '</div>';  
-            }            
+            $text      = '<div class="wfr-comment-text">' . $component->render(false) . '<div class="wfr-comment-text-body">' . $text . '</div></div>';
 
         }
 
@@ -605,7 +569,7 @@ class Single_Reviews extends Base {
             $source[] = 'criteria';
         }
 
-        $component  = new Components\Rating( ['class' => 'wfr-rating-average-visitors', 'schema' => false, 'source' => $source, 'values' => $values ] );
+        $component  = new Components\Rating( ['class' => 'wfr-rating-average-visitors', 'source' => $source, 'values' => $values ] );
         $string     = $component->render(false); 
         $title      = $this->layout['reviews_visitors_rating_title'] ? '<h3 class="wfr-rating-average-visitors-title">' . esc_html($this->layout['reviews_visitors_rating_title']) . '</h3>' : '';
 

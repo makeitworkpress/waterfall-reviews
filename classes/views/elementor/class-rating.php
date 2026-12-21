@@ -60,12 +60,6 @@ class Rating extends Widget {
         $this->add_switcher( 'names', __('Show Rating Names', 'wfr') );
         $this->add_text( 'nothing', __('Text if no Ratings are Found', 'wfr'), __('Leave empty to use the default text.', 'wfr') );
 
-        $this->add_select( 'schema', __('Schema.org Markup', 'wfr'), [
-            ''          => __('None', 'wfr'),
-            'aggregate' => __('Aggregate Rating', 'wfr'),
-            'review'    => __('Review Rating', 'wfr')
-        ], __('Only add markup if the review template does not add rating markup already.', 'wfr') );
-
         $this->end_controls_section();
 
     }

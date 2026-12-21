@@ -15,6 +15,7 @@ interface PricesAttributes {
     button_label: string;
     names: boolean;
     single: boolean;
+    /** Deprecated: structured data is added as JSON-LD to single reviews. */
     schema: boolean;
 }
 
@@ -24,7 +25,7 @@ interface EditProps {
 }
 
 export default function Edit({ attributes, setAttributes }: EditProps) {
-    const { id, best, button, button_label, names, single, schema } = attributes;
+    const { id, best, button, button_label, names, single } = attributes;
 
     return (
         <BlockWrapper>
@@ -59,12 +60,6 @@ export default function Edit({ attributes, setAttributes }: EditProps) {
                             onChange={(value: string) => setAttributes({ button_label: value })}
                         />
                     )}
-                    <ToggleControl
-                        label={__('Add Schema.org Markup', 'wfr')}
-                        help={__('Only enable this if the review template does not add offer markup already.', 'wfr')}
-                        checked={schema}
-                        onChange={(value: boolean) => setAttributes({ schema: value })}
-                    />
                 </PanelBody>
             </InspectorControls>
 

@@ -16,7 +16,7 @@ if( ! isset($rating['ratings']) ) {
     <?php } else { ?>
         <?php foreach($rating['ratings'] as $element ) { ?>
             <div class="wfr-rating-source wfr-source-<?php echo esc_attr($element['source']); ?>">
-                <div class="wfr-rating-element wfr-style-<?php echo esc_attr($rating['style']); ?>" <?php if( $element['source'] == 'overall') { echo $rating['schema']; /* Generated from fixed values only */ } ?>>
+                <div class="wfr-rating-element wfr-style-<?php echo esc_attr($rating['style']); ?>">
 
                     <?php if( $element['name'] && $rating['names'] ) { ?>
                         <div class="wfr-rating-name">
@@ -27,23 +27,6 @@ if( ! isset($rating['ratings']) ) {
                     <div class="wfr-rating-display">
                         <?php echo $element['display']; /* Escaped while building the display */ ?>
                     </div>
-
-                    <?php if( $element['source'] == 'overall' && $rating['schema'] ) { ?>
-
-                        <?php if( $element['item'] && strpos($rating['schema'], 'aggregateRating') ) { ?>
-                            <meta itemprop="itemReviewed" content="<?php echo esc_attr($element['item']); ?>" />
-                        <?php } ?>
-
-                        <?php if( strpos( $rating['schema'], 'aggregateRating') && isset($element['count']) ) { ?>
-                            <meta itemprop="ratingCount" content="<?php echo esc_attr($element['count']); ?>" />
-                            <meta itemprop="reviewCount" content="<?php echo esc_attr($element['count']); ?>" />
-                        <?php } ?>
-
-                        <meta itemprop="ratingValue" content="<?php echo esc_attr($element['value']); ?>" />
-                        <meta itemprop="bestRating" content="<?php echo esc_attr($rating['max']); ?>" />
-                        <meta itemprop="worstRating" content="<?php echo esc_attr($rating['min']); ?>" />
-
-                    <?php } ?>
 
                 </div>
 

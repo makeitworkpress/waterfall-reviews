@@ -42,7 +42,6 @@ class Summary extends Widget {
         $this->add_switcher( 'details', __('Show Advantages and Disadvantages', 'wfr') );
         $this->add_text( 'advantages_title', __('Advantages Title', 'wfr'), __('Leave empty to use the title from the customizer.', 'wfr'), ['details' => 'yes'] );
         $this->add_text( 'disadvantages_title', __('Disadvantages Title', 'wfr'), __('Leave empty to use the title from the customizer.', 'wfr'), ['details' => 'yes'] );
-        $this->add_switcher( 'schema', __('Add Schema.org Markup', 'wfr'), __('Only enable this if the review template does not add review markup already.', 'wfr') );
 
         $this->end_controls_section();
 

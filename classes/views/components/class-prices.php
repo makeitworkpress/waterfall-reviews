@@ -33,7 +33,7 @@ class Prices extends Component {
             'button_label'  => ['type' => 'string', 'default' => ''],                 // Defaults to the customizer setting
             'names'         => ['type' => 'boolean', 'default' => true],              // Shows supplier names
             'single'        => ['type' => 'boolean', 'default' => false],             // Only shows the best price
-            'schema'        => ['type' => 'boolean', 'default' => false]              // Off by default, as the review template already adds schema
+            'schema'        => ['type' => 'boolean', 'default' => false]              // Deprecated: structured data is added as JSON-LD by Views\Schema
         ];
     }
 
@@ -67,7 +67,7 @@ class Prices extends Component {
             'id'            => 0,       // The id of our post were we are retrieving the prices for
             'names'         => true,    // If we display supplier names
             'single'        => false,    // If we display only one price
-            'schema'        => true     // Whether microschemes should be used or not
+            'schema'        => false    // Deprecated: structured data is added as JSON-LD by Views\Schema
         ] );
 
         // Define our post id
@@ -110,8 +110,6 @@ class Prices extends Component {
             return;
         }
 
-        $this->props['schema'] = $this->params['schema'];
-
         // Sort our prices
         if( $this->params['single'] ) {
 
@@ -141,11 +139,11 @@ class Prices extends Component {
             $this->props['prices'][$key] = [
                 'button'    => '',
                 'class'     => 'wfr-regular-price',
-                'code'      => wfr_get_currency_code($currency), // The ISO 4217 code used by the schema
+                'code'      => wfr_get_currency_code($currency), // The ISO 4217 code of the currency
                 'currency'  => $currency,
                 'name'      => $this->params['names'] && isset($price['name']) && $price['name'] ? $price['name'] : '',
                 'prefix'    => $prefix,
-                'schema'    => true,
+                'schema'    => false, // Deprecated, kept for custom templates
                 'unit'      => $unit,
                 'value'     => $price['price']
             ];
@@ -157,7 +155,6 @@ class Prices extends Component {
                         'attributes'    => [
                             'class'     => 'wfr-price-button',
                             'href'      => esc_url($price['url']),
-                            'itemprop'  => $this->params['schema'] ? 'url' : '',
                             'rel'       => 'nofollow sponsored noopener',
                             'target'    => '_blank'
                         ],
@@ -184,7 +181,7 @@ class Prices extends Component {
                     'currency' => $currency,
                     'name'     => '',
                     'prefix'   => $prefix,
-                    'schema'   => false, // The best price repeats one of the offers, so it is not an offer itself
+                    'schema'   => false, // Deprecated, kept for custom templates
                     'unit'     => $unit,
                     'value'    => $best_price
                 ] );

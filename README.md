@@ -119,15 +119,16 @@ Review archives and category archives use the reviews component, with the price,
 
 ### Structured data
 
-Unless reviews are excluded from structured data in the theme settings:
+`Views\Schema` adds the reviewed item as schema.org JSON-LD to the head of single reviews, following the guidelines of Google for review snippets, product snippets and pros and cons:
 
-- Single reviews use the schema.org type chosen under *Rating Scheme*: CreativeWork, BlogPosting, Article, Product, Book, Movie or Game.
-- The rating is added once as an `AggregateRating`.
-- The prices are added once as `Offer` items, with `priceCurrency` as an ISO 4217 code. The currency is converted with `wfr_get_currency_code()`: three-letter codes are used as they are, and common symbols (such as `€`, `$`, `£` and `R$`) are mapped to their code. Unknown currencies are left out. Mappings are added or changed with the `wfr_currency_codes` filter.
-- The summary is added as a `Review` with the author and description.
-- Rated visitor comments are added as a `Review` with a `Rating` and the commenter as author.
+- The type of the item is chosen under *Rating Scheme*: `Product`, `Book`, `Movie`, `Game` or `CreativeWork`. *Article* and *Blog Post* describe the page itself rather than the reviewed item, so the item is a `CreativeWork` for these. The item has a `name` (the *Product Reviewed*, or the title), an `image` (the featured image and the logo) and a `description` (the summary, or the excerpt).
+- The `review` of the editor has the `reviewRating` (`ratingValue`, `bestRating` as the maximum rating, `worstRating`), the `author`, the publisher, `datePublished` and `dateModified`, and the advantages and disadvantages as `positiveNotes` and `negativeNotes`. When visitors influence the overall rating, the rating of the editor without that influence is used. When only visitors rate (*Rating Calculation*), the review has no rating of its own. A review without a rating, advantages and disadvantages is left out.
+- With visitor ratings, the average visitor rating is added as an `AggregateRating` with the `ratingCount`: the approved comments with a rating, as counted for the average.
+- The prices are added as an `Offer`, or as an `AggregateOffer` with the lowest and highest price when there are several, with the supplier as seller and `priceCurrency` as an ISO 4217 code. The currency is converted with `wfr_get_currency_code()`: three-letter codes are used as they are, and common symbols (such as `€`, `$`, `£` and `R$`) are mapped to their code. Unknown currencies are left out. Mappings are added or changed with the `wfr_currency_codes` filter.
 
-The structured data is added as microdata in the HTML. Blocks, shortcodes and widgets do not add structured data by default, because the review template already adds it.
+There is no output for password protected reviews, or when reviews are excluded from structured data in the theme settings. Change or remove the data with the `wfr_review_schema` filter, for example when an SEO plugin already adds review markup.
+
+The page itself keeps the microdata of the theme: a `CreativeWork`, an `Article` with the *Article* scheme, or a `BlogPosting` with the *Blog Post* scheme. Ratings, prices, summaries and comments no longer add microdata, so the review is not described twice. Lists of reviews, such as archives, only describe the posts, as blog posts or creative works, without ratings or prices: rich results for reviews are only shown for pages about a single item, so archives do not get review data. The `schema` attribute of the prices, rating and summary blocks and widgets is deprecated and has no effect.
 
 ### ElasticPress
 
@@ -142,10 +143,10 @@ All blocks are in the *Waterfall Reviews* category, are rendered on the server, 
 | --- | --- | --- |
 | `wfr/charts` | A chart of review data, optionally with a data selector. | `meta`, `form`, `groups`, `categories`, `tags`, `include`, `weight`, `label`, `select`, `normal`, `weighted`, `id` |
 | `wfr/filter` | A filter for a list of reviews on the same page. | `target`, `category`, `instant`, `search`, `search_placeholder`, `sort`, `price`, `rating`, `taxonomy`, `label`, and a label for each field |
-| `wfr/prices` | The prices of a review, with buttons to suppliers. | `id`, `best`, `single`, `button`, `button_label`, `names`, `schema` |
-| `wfr/rating` | The overall, visitor or criteria ratings of a review. | `id`, `source` (`overall`, `users`, `criteria`), `criteria`, `names`, `style`, `schema` (`aggregate`, `review`), `nothing` |
+| `wfr/prices` | The prices of a review, with buttons to suppliers. | `id`, `best`, `single`, `button`, `button_label`, `names` (`schema` is deprecated) |
+| `wfr/rating` | The overall, visitor or criteria ratings of a review. | `id`, `source` (`overall`, `users`, `criteria`), `criteria`, `names`, `style`, `nothing` (`schema` is deprecated) |
 | `wfr/reviews` | A grid or list of reviews. | `number` (1 to 100, default 3), `offset`, `sort`, `categories`, `tags`, `include`, `exclude`, `pagination`, `view`, `grid`, `title`, `height`, `target`, `button`, `excerpt`, `price`, `price_button`, `rating`, `summary`, `image`, `featured` (`standard`, `logo`), `image_enlarge`, `image_float`, `image_size` |
-| `wfr/summary` | The summary, advantages and disadvantages of a review. | `id`, `summary`, `details`, `advantages_title`, `disadvantages_title`, `schema` |
+| `wfr/summary` | The summary, advantages and disadvantages of a review. | `id`, `summary`, `details`, `advantages_title`, `disadvantages_title` (`schema` is deprecated) |
 | `wfr/tables` | The properties and attributes of one or more reviews in a (comparison) table. | `reviews`, `categories`, `tags`, `groups`, `properties`, `attributes`, `form`, `label`, `load`, `price`, `price_label`, `title`, `view` (`table`, `tabs`), `weight` |
 
 The attributes and their defaults are defined in the `get_atts()` method of each component in `classes/views/components/`.
@@ -280,6 +281,7 @@ The defaults of these settings are defined in `wfr_get_layout_defaults()`. They 
 | --- | --- | --- |
 | `waterfall_reviews_configurations` | `array $configurations` | The configurations the plugin adds to the theme. Only the keys `register`, `options`, `enqueue` and `elementor` are used. |
 | `wfr_language_path` | `string $path` | Path for `load_plugin_textdomain()`, relative to the plugins folder. |
+| `wfr_review_schema` | `array $schema`, `int $id` | The JSON-LD of a single review. Return an empty array to remove it. |
 | `wfr_currency_codes` | `array $codes` | Maps currency symbols to ISO 4217 codes for structured data, such as `['€' => 'EUR']`. |
 | `wfr_layout_defaults` | `array $defaults` | The default customizer values for reviews. |
 | `wfr_block_settings` | `array $settings`, `string $name` | The settings passed to `register_block_type()` for `wfr/{$name}`. |
@@ -430,7 +432,7 @@ waterfall-reviews/
 │   ├── class-plugin.php      Boots the plugin, checks for the theme and adds the configurations (after_setup_theme, priority 5)
 │   ├── class-base.php        Base class that registers actions and filters
 │   ├── controllers/          AJAX actions, the customizer defaults, the review meta and the rating calculations (score)
-│   └── views/                Single and archive views, blocks and shortcodes
+│   └── views/                Single and archive views, schema (JSON-LD), blocks and shortcodes
 │       ├── components/       Components (charts, filter, prices, rating, reviews, summary, tables)
 │       ├── elementor/        Elementor widgets
 │       └── widgets/          Classic widgets
@@ -461,6 +463,7 @@ More documentation is available in the [wiki](https://github.com/makeitworkpress
 - Components implement `format()` instead of `query()`, as in Waterfall Events, receive the parameters in the props filter and the `$props` variable in templates. Classic widgets sanitize their settings against the attributes of their component. Charts with an id, such as from the shortcode or the Elementor widget, are rendered again.
 - The Elementor widget base and `Views\Blocks` follow Waterfall Events. Adds `wfr_json()`.
 - Charts render in the Elementor and block editor previews, also after a widget or block changes. The single review blocks select the review by its title.
+- Structured data is added as JSON-LD instead of microdata, see [Structured data](#structured-data). Adds the `wfr_review_schema` filter.
 - Requires PHP 8.1. The version is read from the plugin header (`WFR_VERSION`) and added to the assets. The build adds source maps in watch mode.
 - The plugin stays inactive with a notice when the theme is missing, also during multisite upgrades.
 

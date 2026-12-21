@@ -154,6 +154,7 @@ class Plugin {
             'Waterfall_Reviews\Controllers\Reviews',
             'Waterfall_Reviews\Controllers\Score',
             'Waterfall_Reviews\Views\Blocks',
+            'Waterfall_Reviews\Views\Schema',
             'Waterfall_Reviews\Views\Shortcodes',
             'Waterfall_Reviews\Views\Archive_Reviews',
             'Waterfall_Reviews\Views\Single_Reviews'

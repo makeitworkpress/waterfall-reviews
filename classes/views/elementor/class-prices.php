@@ -43,7 +43,6 @@ class Prices extends Widget {
         $this->add_switcher( 'names', __('Show Supplier Names', 'wfr') );
         $this->add_switcher( 'button', __('Show Buttons to Suppliers', 'wfr') );
         $this->add_text( 'button_label', __('Button Label', 'wfr'), __('Leave empty to use the label from the customizer. A label set for a price itself has preference.', 'wfr'), ['button' => 'yes'] );
-        $this->add_switcher( 'schema', __('Add Schema.org Markup', 'wfr'), __('Only enable this if the review template does not add offer markup already.', 'wfr') );
 
         $this->end_controls_section();
 
