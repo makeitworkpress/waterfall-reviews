@@ -8,11 +8,11 @@
  * would change the appearance of reviews. This class shows the defaults of this plugin in the customizer and saves them before
  * wp-custom-fields saves its defaults. Saved values are never overwritten.
  */
-namespace Waterfall_Reviews;
+namespace Waterfall_Reviews\Controllers;
 
 defined( 'ABSPATH' ) or die( 'Go eat veggies!' );
 
-class Customizer_Defaults {
+class Customizer {
 
     /**
      * The id of the theme mod holding the layout settings

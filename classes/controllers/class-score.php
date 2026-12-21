@@ -3,7 +3,7 @@
  * This algorithm automatically scores a review based upon the values of subattributes.
  * Scoring is hooked upon the saving of a post and examines existing values to top values in the record.
  */
-namespace Waterfall_Reviews;
+namespace Waterfall_Reviews\Controllers;
 use Waterfall_Reviews\Base as Base;
 
 defined( 'ABSPATH' ) or die( 'Go eat veggies!' );

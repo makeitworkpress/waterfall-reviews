@@ -407,16 +407,17 @@ waterfall-reviews/
 │   ├── less/                 LESS sources
 │   └── scripts/              TypeScript sources (components, blocks, editor helpers, admin)
 ├── classes/
-│   ├── class-plugin.php      Boots the plugin and adds the configurations to the theme
-│   ├── class-ajax.php        AJAX actions
-│   ├── class-score.php       Rating calculations, best price and maxima
-│   ├── class-customizer-defaults.php
+│   ├── class-plugin.php      Boots the plugin, checks for the theme and adds the configurations (after_setup_theme, priority 5)
+│   ├── class-base.php        Base class that registers actions and filters
+│   ├── controllers/          AJAX actions, the customizer defaults, the review meta and the rating calculations (score)
 │   └── views/                Single and archive views, blocks and shortcodes
 │       ├── components/       Components (charts, filter, prices, rating, reviews, summary, tables)
 │       ├── elementor/        Elementor widgets
 │       └── widgets/          Classic widgets
 ├── config/                   Post types, meta boxes, theme settings and customizer fields
-├── functions/utilities.php   Utility functions
+├── functions/
+│   ├── utilities.php         Utility functions (wfr_*)
+│   └── deprecated.php        Deprecated classes and functions, kept for backwards compatibility
 ├── languages/                Translation template (wfr.pot)
 ├── templates/components/     Templates of the components
 └── vendor/                   Composer dependencies (WP Updater)
@@ -435,6 +436,7 @@ More documentation is available in the [wiki](https://github.com/makeitworkpress
 - Fixes for the score calculation, pagination and sorting of filtered reviews, prices, similar reviews, the customizer preview and the translations folder. The reviews shortcode supports `height`.
 - Price, visitor ratings and criteria ratings are available in the REST API.
 - Views and components read the customizer values through `wfr_parse_layout()` and `wfr_get_layout()`, which include the defaults. In the customizer preview, the values are reloaded on `wp_loaded`, so settings that change the query are previewed as well.
+- The AJAX actions, the customizer defaults and the rating calculations moved to `classes/controllers/` (`Controllers\Ajax`, `Controllers\Customizer` and `Controllers\Score`), and the REST API meta to `Controllers\Reviews`. The old class names remain available as aliases.
 - Requires PHP 8.1. The version is read from the plugin header (`WFR_VERSION`) and added to the assets. The build adds source maps in watch mode.
 - The plugin stays inactive with a notice when the theme is missing, also during multisite upgrades.
 

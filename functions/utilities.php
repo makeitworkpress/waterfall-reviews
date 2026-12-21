@@ -200,17 +200,6 @@ function wfr_sorting_arguments( $args = ['post_type' => 'reviews'], $sort = 'dat
 }
 
 /**
- * Retrieves the correct sorting arguments. Kept for backwards compatibility.
- *
- * @deprecated Use wfr_sorting_arguments
- */
-if( ! function_exists('sorting_arguments') ) {
-    function sorting_arguments( $args = ['post_type' => 'reviews'], $sort = 'date_asc' ) {
-        return wfr_sorting_arguments( $args, $sort );
-    }
-}
-
-/**
  * Returns the labels for the sorting options, used in filters, widgets and blocks
  *
  * @param boolean $date     Whether to include sorting by date
@@ -358,7 +347,7 @@ function wfr_parse_key_list( $value ) {
  * The customizer stores the layout as a single theme mod (waterfall_layout). wp-custom-fields saves the configured defaults
  * of fields without a value when the customizer is saved, but until then, these values do not exist. On the front-end,
  * the customizer configurations are not loaded either. Hence, this is the single source for these defaults: they are used as
- * fallbacks in the views, as defaults in the customizer configurations (config/customizer.php) and are saved by Customizer_Defaults.
+ * fallbacks in the views, as defaults in the customizer configurations (config/customizer.php) and are saved by Controllers\Customizer.
  *
  * The values match what reviews displayed before the defaults were saved, so saving the customizer does not change the appearance.
  * This includes settings defined by the Waterfall theme for the reviews post type ({post_type}_archive_content_* and

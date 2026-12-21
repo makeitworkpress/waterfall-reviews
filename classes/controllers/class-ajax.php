@@ -5,8 +5,9 @@
  *
  * These are public, read-only actions that only return published data.
  */
-namespace Waterfall_Reviews;
+namespace Waterfall_Reviews\Controllers;
 use Waterfall_Reviews\Base as Base;
+use Waterfall_Reviews\Views\Components as Components;
 
 defined("ABSPATH") or die("Go eat veggies!");
 
@@ -86,7 +87,7 @@ class Ajax extends Base
         }
 
         // Unknown keys are dropped and the values are validated against the attribute schema of the reviews component
-        $settings = Views\Components\Reviews::sanitize_attributes($settings);
+        $settings = Components\Reviews::sanitize_attributes($settings);
         $settings["target"] = $target;
 
         return $settings;
@@ -108,7 +109,7 @@ class Ajax extends Base
         ];
 
         // The charts component only returns data for meta keys that can be charted
-        $chart = new Views\Components\Charts($args);
+        $chart = new Components\Charts($args);
         $data = $chart->get_chart_data();
 
         // Encodes floats with their shortest representation, such as 4.2 instead of 4.2000000000000002. The request ends after sending.
@@ -147,7 +148,7 @@ class Ajax extends Base
             "weight" => (bool) $this->input("weight"),
         ];
 
-        $tables = new Views\Components\Tables($args);
+        $tables = new Components\Tables($args);
 
         wp_send_json_success($tables->render(false));
     }
@@ -267,7 +268,7 @@ class Ajax extends Base
         $sort = $this->input("sort");
 
         if ($settings) {
-            $params = Views\Components\Reviews::settings_to_params($settings);
+            $params = Components\Reviews::settings_to_params($settings);
             $query = $params["query_args"];
 
             if ($number <= 0) {
@@ -304,7 +305,7 @@ class Ajax extends Base
         $posts = array_map("intval", get_posts(array_diff_key(wp_parse_args(["fields" => "ids", "posts_per_page" => 500, "paged" => 1, "no_found_rows" => true], $args), ["offset" => true])));
 
         $params["query_args"] = $args;
-        $reviews = new Views\Components\Reviews($params);
+        $reviews = new Components\Reviews($params);
 
         // Send our filtered results
         wp_send_json_success([

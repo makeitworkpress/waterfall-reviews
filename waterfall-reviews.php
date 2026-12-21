@@ -27,14 +27,19 @@ spl_autoload_register( function($class_name) {
 
     $called_class       = str_replace( '\\', '/', str_replace( '_', '-', $class_name ) );
 
-    $class_names        = explode( '/', str_replace( 'Waterfall-Reviews/', '', $called_class) );
+    $class_names        = explode( '/', preg_replace( '/^Waterfall-Reviews\//', '', $called_class ) );
     $final_class        = array_pop($class_names);
     $class_rel_path     = $class_names ? implode('/', $class_names) . '/class-' . $final_class : 'class-' . $final_class;
-    $class_file         = dirname(__FILE__) .  '/classes/' . strtolower( $class_rel_path ) . '.php';
+    $class_file         = __DIR__ .  '/classes/' . strtolower( $class_rel_path ) . '.php';
 
-    if( file_exists($class_file) ) {
-        require_once( $class_file );
+    if( strpos($class_name, 'Waterfall_Reviews\\') === 0 ) {
+
+        if( file_exists($class_file) ) {
+            require_once( $class_file );
+        }
+
         return;
+
     }
 
     // Require Vendor (composer) classes
@@ -45,7 +50,8 @@ spl_autoload_register( function($class_name) {
     array_splice($class_names, 2, 0, 'src');
     $class_names[0] = strtolower($class_names[0]);
     $class_names[1] = strtolower($class_names[1]);
-    $vendor_class_file  = dirname(__FILE__) . '/vendor/' . implode('/', $class_names) . '/' . $final_class . '.php';
+
+    $vendor_class_file = __DIR__ . '/vendor/' . implode('/', $class_names) . '/' . $final_class . '.php';
 
     if( file_exists($vendor_class_file) ) {
         require_once( $vendor_class_file );
@@ -69,6 +75,11 @@ if( ! defined('WFR_VERSION') ) {
         return $header['version'] ? $header['version'] : '0.0.0';
     } )() );
 }
+
+/**
+ * Loads the deprecated classes and functions, kept for backwards compatibility
+ */
+require_once( WFR_PATH . 'functions/deprecated.php' );
 
 /**
  * Boots our plugin
