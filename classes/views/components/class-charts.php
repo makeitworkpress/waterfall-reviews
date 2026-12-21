@@ -140,9 +140,9 @@ class Charts extends Component {
             $this->props['data'] = $this->get_chart_data();
         }
 
-        if( ! wp_script_is('wfr-chart') && ! wp_doing_ajax() ) {
-            wp_enqueue_script('wfr-chart');
-        }
+        // Chart.js and our scripts render the chart and load the selected data
+        wp_enqueue_script( 'wfr-chart' );
+        wp_enqueue_script( 'wfr-scripts' );
 
     }
 

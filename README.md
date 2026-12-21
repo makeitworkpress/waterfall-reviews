@@ -301,9 +301,21 @@ add_filter( 'wfr_components_template_prices', function( $path ) {
 } );
 ```
 
+### Scripts and styles
+
+The styles of all components (`wfr-style`) are loaded on the front-end. The scripts are registered on `init` by `Plugin::register_assets()` and only loaded where they are used:
+
+| Handle | Loaded by |
+| --- | --- |
+| `wfr-scripts` | The charts and filter components, the tables component with a selection form, and the rating fields of the comment form. Elementor widgets declare it as a dependency. |
+| `wfr-chart` | Chart.js, loaded by the charts component. |
+| `wfr-admin` | The edit screen of reviews and the theme options page. |
+
+To use the scripts in your own markup, enqueue them with `wp_enqueue_script( 'wfr-scripts' )`.
+
 ### AJAX actions
 
-The actions are sent to `admin-ajax.php` and are available to visitors and logged-in users. They are read-only, and visitors only receive data from published reviews without a password. The URL and nonce are available in the `wfr` JavaScript object (`wfr.ajaxUrl`, `wfr.nonce`). The nonce (action `we-love-good-reviews`, field `nonce`) is only checked for logged-in users, because cached pages may contain outdated nonces for visitors. A logged-in user with an invalid nonce gets a 403 error.
+The actions are sent to `admin-ajax.php` and are available to visitors and logged-in users. They are read-only, and visitors only receive data from published reviews without a password. The URL and nonce are available in the `wfr` JavaScript object (`wfr.ajaxUrl`, `wfr.nonce`), which is added to the `wfr-scripts` script when it is printed. The nonce (action `we-love-good-reviews`, field `nonce`) is only checked for logged-in users, because cached pages may contain outdated nonces for visitors. A logged-in user with an invalid nonce gets a 403 error.
 
 | Action | Parameters | Response |
 | --- | --- | --- |
@@ -437,6 +449,7 @@ More documentation is available in the [wiki](https://github.com/makeitworkpress
 - Price, visitor ratings and criteria ratings are available in the REST API.
 - Views and components read the customizer values through `wfr_parse_layout()` and `wfr_get_layout()`, which include the defaults. In the customizer preview, the values are reloaded on `wp_loaded`, so settings that change the query are previewed as well.
 - The AJAX actions, the customizer defaults and the rating calculations moved to `classes/controllers/` (`Controllers\Ajax`, `Controllers\Customizer` and `Controllers\Score`), and the REST API meta to `Controllers\Reviews`. The old class names remain available as aliases.
+- Scripts are only loaded on pages that use them, and the AJAX nonce is only created when the script is printed. The admin script only loads on the review edit screen and the theme options.
 - Requires PHP 8.1. The version is read from the plugin header (`WFR_VERSION`) and added to the assets. The build adds source maps in watch mode.
 - The plugin stays inactive with a notice when the theme is missing, also during multisite upgrades.
 

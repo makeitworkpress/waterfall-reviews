@@ -126,6 +126,9 @@ class Filter extends Component {
             $this->props['terms']           = is_array($terms) ? $terms : [];
         }
 
+        // Our scripts filter the reviews and handle the rating slider
+        wp_enqueue_script( 'wfr-scripts' );
+
     }
 
 }

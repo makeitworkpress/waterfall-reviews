@@ -18,23 +18,12 @@ $configurations = [
         'Waterfall_Reviews\Views\Elementor\Tables'
     ],
     /**
-     * The keys are unique to this plugin, because the theme merges the keyed enqueue entries of all extensions
+     * The styles of all components are loaded on the front-end. The scripts are registered in Plugin::register_assets() and
+     * only loaded by the components that need them. The key is unique to this plugin, because the theme merges the keyed
+     * enqueue entries of all extensions.
      */
     'enqueue'   => [
-        'wfr-style'     => ['handle' => 'wfr-style', 'src' => WFR_URI . 'assets/css/waterfall-reviews.min.css', 'ver' => WFR_VERSION],
-        'wfr-chart'     => ['handle' => 'wfr-chart', 'src' => WFR_URI . 'assets/js/vendor/chart.min.js', 'action' => 'register', 'ver' => WFR_VERSION],
-        'wfr-admin'     => ['handle' => 'wfr-admin', 'src' => WFR_URI . 'assets/js/wfr-admin.min.js', 'context' => 'admin', 'ver' => WFR_VERSION],
-        'wfr-scripts'   => [
-            'handle'    => 'wfr-scripts',
-            'src'       => WFR_URI . 'assets/js/waterfall-reviews.min.js',
-            'ver'       => WFR_VERSION,
-            'name'      => 'wfr',
-            'localize'  => [
-                'ajaxUrl'   => admin_url( 'admin-ajax.php' ),
-                'debug'     => WP_DEBUG,
-                'nonce'     => wp_create_nonce( 'we-love-good-reviews' )
-            ]
-        ]
+        'wfr-style'     => ['handle' => 'wfr-style', 'src' => WFR_URI . 'assets/css/waterfall-reviews.min.css', 'ver' => WFR_VERSION]
     ],
     'register' => [
         'post_types' => [

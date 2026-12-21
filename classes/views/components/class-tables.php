@@ -130,6 +130,11 @@ class Tables extends Component {
         $this->props['fields']          = $this->fields;
         $this->props['reviews']         = [];
 
+        // Our scripts load the tables for the reviews selected in the form
+        if( $this->params['form'] ) {
+            wp_enqueue_script( 'wfr-scripts' );
+        }
+
         /**
          * Get our object cache. The cache is invalidated when posts or their meta change.
          */

@@ -140,6 +140,11 @@ class Plugin {
             return $rules;
         } );
 
+        // Registers the scripts that are only loaded when they are needed, and localizes them when they are printed
+        add_action( 'init', [$this, 'register_assets'] );
+        add_action( 'admin_enqueue_scripts', [$this, 'enqueue_admin_assets'] );
+        add_filter( 'print_scripts_array', [$this, 'localize_scripts'] );
+
         /**
          * Launch the various modules of our plugin
          */
@@ -202,6 +207,80 @@ class Plugin {
 
             $this->parent->config->add( $name, $values );
 
+        }
+
+    }
+
+    /**
+     * Registers our scripts. They are enqueued by the components, Elementor widgets and views that use them, such as charts,
+     * tables, filters and the rating fields of the comment form, instead of on every page. Registered on init, so they are
+     * available on the front-end, in the admin and within the block editor. The styles of all components are loaded on the
+     * front-end, see config/general.php.
+     */
+    public function register_assets() {
+
+        $assets = [
+            'wfr-chart'     => ['script', 'assets/js/vendor/chart.min.js', []],
+            'wfr-scripts'   => ['script', 'assets/js/waterfall-reviews.min.js', []],
+            'wfr-admin'     => ['script', 'assets/js/wfr-admin.min.js', []]
+        ];
+
+        foreach( $assets as $handle => $asset ) {
+
+            list( $type, $src, $deps ) = $asset;
+
+            // The version changes when the file changes, so browsers do not use outdated cached versions
+            $version = file_exists(WFR_PATH . $src) ? (string) filemtime(WFR_PATH . $src) : WFR_VERSION;
+
+            if( $type === 'script' ) {
+                wp_register_script( $handle, WFR_URI . $src, $deps, $version, true );
+            } else {
+                wp_register_style( $handle, WFR_URI . $src, $deps, $version );
+            }
+
+        }
+
+    }
+
+    /**
+     * Adds the wfr object to our front-end script, just before it is printed. Hence, the nonce of our AJAX actions is only
+     * created on pages that load the script, instead of on every request.
+     *
+     * @param array $handles The handles of the scripts that are about to be printed
+     * @return array The handles
+     */
+    public function localize_scripts( $handles ) {
+
+        if( ! is_array($handles) || ! in_array('wfr-scripts', $handles, true) || wp_scripts()->get_data('wfr-scripts', 'data') ) {
+            return $handles;
+        }
+
+        wp_localize_script( 'wfr-scripts', 'wfr', [
+            'ajaxUrl'   => admin_url( 'admin-ajax.php' ),
+            'debug'     => defined('WP_DEBUG') && WP_DEBUG,
+            'nonce'     => wp_create_nonce( 'we-love-good-reviews' )
+        ] );
+
+        return $handles;
+
+    }
+
+    /**
+     * Loads the admin script on the screens that use it: the theme options, where it fills in the keys of criteria, properties
+     * and attributes, and the edit screen of reviews, where it keeps the plans in sync and shows the calculated rating.
+     *
+     * @param string $hook The hook of the current admin screen
+     */
+    public function enqueue_admin_assets( $hook ) {
+
+        $screen = function_exists('get_current_screen') ? get_current_screen() : null;
+        $review = $screen && $screen->base === 'post' && $screen->post_type === 'reviews';
+
+        // The page of the theme options, such as settings_page_waterfall_options, depends on where the theme adds it
+        $options = is_string($hook) && substr($hook, -strlen('_page_waterfall_options')) === '_page_waterfall_options';
+
+        if( $review || $options ) {
+            wp_enqueue_script( 'wfr-admin' );
         }
 
     }

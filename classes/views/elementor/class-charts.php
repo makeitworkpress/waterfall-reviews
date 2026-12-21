@@ -37,7 +37,7 @@ class Charts extends Widget {
      * @return array
      */
     public function get_script_depends() {
-        return ['wfr-chart'];
+        return ['wfr-chart', 'wfr-scripts'];
     }
 
     /**

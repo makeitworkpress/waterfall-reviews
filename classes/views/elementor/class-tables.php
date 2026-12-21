@@ -31,6 +31,15 @@ class Tables extends Widget {
     }
 
     /**
+     * The scripts the widget depends on
+     *
+     * @return array
+     */
+    public function get_script_depends() {
+        return ['wfr-scripts'];
+    }
+
+    /**
      * Registers the widget controls
      */
     protected function register_controls() {

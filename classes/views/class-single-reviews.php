@@ -477,6 +477,9 @@ class Single_Reviews extends Base {
             return;
         }
 
+        // Our scripts show the value of the rating sliders and toggle them for replies
+        wp_enqueue_script( 'wfr-scripts' );
+
         $maximum = isset($this->options['rating_maximum']) && intval($this->options['rating_maximum']) > 0 ? intval($this->options['rating_maximum']) : 5;
         $style   = isset($this->options['rating_style']) ? $this->options['rating_style'] : '';
 
