@@ -250,8 +250,10 @@ abstract class Component {
 
         $attributes = static::sanitize_attributes($attributes);
 
-        // Components that display a single review may only display reviews that are visible to the current user
-        if( array_key_exists('id', static::get_atts()) ) {
+        // Components that display a single review, identified by an integer id, may only display reviews that are visible to the current user
+        $atts = static::get_atts();
+
+        if( isset($atts['id']['type']) && $atts['id']['type'] === 'integer' ) {
 
             if( $attributes['id'] && ! self::can_display_review($attributes['id']) ) {
                 return '';
