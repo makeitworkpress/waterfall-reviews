@@ -29,6 +29,57 @@ export function ready(callback: () => void): void {
 }
 
 /**
+ * Reads the configuration of a component. The configuration is printed as JSON in the
+ * `data-wfr-config` attribute. Older custom templates print a global variable instead,
+ * which is used as a fallback.
+ *
+ * @param el         The element of the component.
+ * @param legacyName The name of the legacy global variable, such as `chartwfrChart1`.
+ * @returns The configuration, or undefined when it is not present or invalid.
+ */
+export function readConfig<T>(el: HTMLElement, legacyName: string): T | undefined {
+    const data = el.dataset.wfrConfig;
+
+    if (data) {
+        try {
+            return JSON.parse(data) as T;
+        } catch (error) {
+            if (typeof wfr !== 'undefined' && wfr.debug) {
+                console.error('Waterfall Reviews: invalid configuration', el, error);
+            }
+            return undefined;
+        }
+    }
+
+    return (window as unknown as Record<string, T | undefined>)[legacyName];
+}
+
+/**
+ * Finds the elements matching a selector within a scope, including the scope itself, which
+ * have not been initialized yet. The elements are marked as initialized.
+ *
+ * @param selector The selector of the component.
+ * @param scope    The element or document to search in.
+ */
+export function claimElements<T extends HTMLElement = HTMLElement>(selector: string, scope: ParentNode = document): T[] {
+    const elements = Array.from(scope.querySelectorAll<T>(selector));
+
+    if (scope instanceof HTMLElement && scope.matches(selector)) {
+        elements.unshift(scope as T);
+    }
+
+    return elements.filter((el) => {
+        if (el.dataset.wfrInitialized) {
+            return false;
+        }
+
+        el.dataset.wfrInitialized = 'true';
+
+        return true;
+    });
+}
+
+/**
  * A thin wrapper around `fetch` for talking to WordPress' admin-ajax endpoint.
  * It automatically attaches the nonce and posts the data in the format the PHP
  * handlers expect (URL-encoded for plain objects, multipart for FormData).
@@ -106,7 +157,7 @@ function applyRangeValue(input: HTMLInputElement): void {
     const valueElement = next(input, '.wfr-range-value');
 
     if (valueElement) {
-        valueElement.innerHTML = value;
+        valueElement.textContent = value;
     }
 }
 

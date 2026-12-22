@@ -136,9 +136,18 @@ $options = [
                         'remove'        => __('Remove Criteria', 'wfr'),
                         'fields'        => [
                             [
+                                'class'         => 'wfr-key-field',
                                 'columns'       => 'fourth',
                                 'id'            => 'name',
                                 'title'         => __('Criteria Name', 'wfr'),
+                                'type'          => 'input'
+                            ],
+                            [
+                                'class'         => 'wfr-key-target',
+                                'columns'       => 'fourth',
+                                'id'            => 'key',
+                                'title'         => __('Unique Criteria Key', 'wfr'),
+                                'description'   => __('Optional. By default, the key is derived from the name, so renaming a criteria would lose its saved ratings. Set the key to the current key before renaming. Changing the key removes the saved ratings and attributes of existing reviews!', 'wfr'),
                                 'type'          => 'input'
                             ],
                             [
@@ -153,7 +162,7 @@ $options = [
                                 'max'           => 10
                             ],
                             [
-                                'columns'       => 'half',
+                                'columns'       => 'fourth',
                                 'id'            => 'description',
                                 'title'         => __('Optional Criteria Description', 'wfr'),
                                 'type'          => 'textarea',
@@ -177,7 +186,7 @@ $options = [
                         'remove'        => __('Remove Property', 'wfr'),
                         'fields'        => [
                             [
-                                'class'         => 'regular-text wfr-key-field',
+                                'class'         => 'wfr-key-field',
                                 'columns'       => 'fifth',
                                 'id'            => 'name',
                                 'title'         => __('Unique Property Name', 'wfr'),
@@ -185,7 +194,7 @@ $options = [
                                 'type'          => 'input'                                        
                             ], 
                             [
-                                'class'         => 'regular-text wfr-key-target wfr-property-option',
+                                'class'         => 'wfr-key-target wfr-property-option',
                                 'columns'       => 'fifth',
                                 'id'            => 'key',
                                 'title'         => __('Unique Property Key', 'wfr'),
@@ -210,7 +219,7 @@ $options = [
                                 'columns'       => 'fifth',
                                 'id'            => 'values',
                                 'title'         => __('Unique Property Field Values', 'wfr'),
-                                'description'   => __('Add unique values if your property field type is checkbox or select. Seperate them by comma.', 'wfr'),
+                                'description'   => __('Add unique values if your property field type is checkbox or select. Seperate them by comma. Use key:Label to set a fixed key for a value.', 'wfr'),
                                 'type'          => 'textarea',
                                 'dependency'    => ['source' => 'type', 'equation' => '!=', 'value' => 'number'],
                                 'rows'          => 1                                       
@@ -266,7 +275,7 @@ if( isset($theme_options['rating_criteria']) && $theme_options['rating_criteria'
             continue;
         }
 
-        $key = isset($criteria['key']) && $criteria['key'] ? sanitize_key($criteria['key']) : sanitize_key($criteria['name']);
+        $key = wfr_get_item_key($criteria);
 
         /**
          * Add extra option screens.
@@ -280,7 +289,7 @@ if( isset($theme_options['rating_criteria']) && $theme_options['rating_criteria'
             'remove'        => __('Remove Attribute', 'wfr'),
             'fields'        => [              
                 [
-                    'class'         => 'regular-text wfr-key-field',
+                    'class'         => 'wfr-key-field',
                     'columns'       => 'fifth',
                     'id'            => 'name',
                     'title'         => __('Attribute Name', 'wfr'),
@@ -288,7 +297,7 @@ if( isset($theme_options['rating_criteria']) && $theme_options['rating_criteria'
                     'type'          => 'input'                                        
                 ],
                 [
-                    'class'         => 'regular-text wfr-key-target wfr-criteria-option wfr-criteria-' . $key,
+                    'class'         => 'wfr-key-target wfr-criteria-option wfr-criteria-' . $key,
                     'columns'       => 'fifth',
                     'id'            => 'key',
                     'title'         => __('Unique Attribute Key', 'wfr'),
@@ -312,7 +321,7 @@ if( isset($theme_options['rating_criteria']) && $theme_options['rating_criteria'
                     'columns'       => 'fifth',
                     'id'            => 'values',
                     'title'         => __('Unique Attribute Field Values', 'wfr'),
-                    'description'   => __('Add unique values if you have a select or checkbox attribute field type. Seperate them by comma.', 'wfr'),
+                    'description'   => __('Add unique values if you have a select or checkbox attribute field type. Seperate them by comma. Use key:Label to set a fixed key for a value.', 'wfr'),
                     'type'          => 'textarea',
                     'dependency'    => ['source' => 'type', 'equation' => '!=', 'value' => 'number'],
                     'rows'          => 1                                        

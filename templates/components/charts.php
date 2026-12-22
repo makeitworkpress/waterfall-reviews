@@ -2,17 +2,18 @@
 /**
  * Displays a chart or a selectable chart
  */
+defined( 'ABSPATH' ) or die( 'Go eat veggies!' );
 ?>
-<div class="wfr-charts<?php echo $charts['class']; ?>" <?php if($charts['id']) { echo 'id="' . $charts['id'] . '"'; } ?>>
-    <?php if( $charts['form'] ) { ?> 
-        <form class="wfr-chart-selector" data-categories="<?php esc_attr_e($charts['categories']); ?>" data-tags="<?php esc_attr_e($charts['tags']); ?>" data-include="<?php esc_attr_e($charts['include']); ?>">
-            <label><?php echo $charts['label']; ?></label>
+<div class="wfr-charts<?php echo esc_attr($charts['class']); ?>" <?php if($charts['id']) { echo 'id="' . esc_attr($charts['id']) . '"'; } ?><?php if( $charts['data'] && $charts['id'] ) { ?> data-wfr-config="<?php echo esc_attr( Waterfall_Reviews\Views\Components\Charts::encode_data($charts['data'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ); ?>"<?php } ?>>
+    <?php if( $charts['form'] ) { ?>
+        <form class="wfr-chart-selector" data-categories="<?php echo esc_attr($charts['categories']); ?>" data-tags="<?php echo esc_attr($charts['tags']); ?>" data-include="<?php echo esc_attr($charts['include']); ?>">
+            <label><?php echo esc_html($charts['label']); ?></label>
             <select name="wfr_chart_data_source">
-                <option value=""><?php echo $charts['select']; ?></option>
-                <?php foreach( $charts['selector_groups'] as $group ) { ?> 
-                    <optgroup label="<?php echo $group['label']; ?>">
+                <option value=""><?php echo esc_html($charts['select']); ?></option>
+                <?php foreach( $charts['selector_groups'] as $group ) { ?>
+                    <optgroup label="<?php echo esc_attr($group['label']); ?>">
                         <?php foreach( $group['options'] as $value => $label ) { ?>
-                            <option value="<?php echo $value; ?>"><?php echo $label; ?></option>
+                            <option value="<?php echo esc_attr($value); ?>"<?php selected($value, $charts['meta']); ?>><?php echo esc_html($label); ?></option>
                         <?php } ?>
                     </optgroup>
                 <?php } ?>
@@ -28,10 +29,10 @@
         </div>
         <canvas class="wfr-charts-chart"></canvas>
     </div>
-    <?php if( $charts['weight'] ) { ?> 
+    <?php if( $charts['weight'] ) { ?>
         <form class="wfr-charts-weight">
-            <button class="wfr-charts-normal atom atom-button atom-button-small active"><?php echo $charts['normal'] ?></button>
-            <button class="wfr-charts-weighted atom atom-button atom-button-small"><?php echo $charts['weighted'] ?></button>
+            <button class="wfr-charts-normal atom atom-button atom-button-small active"><?php echo esc_html($charts['normal']); ?></button>
+            <button class="wfr-charts-weighted atom atom-button atom-button-small"><?php echo esc_html($charts['weighted']); ?></button>
         </form>
     <?php } ?>
 </div>

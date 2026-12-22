@@ -9,18 +9,101 @@ defined( 'ABSPATH' ) or die( 'Go eat veggies!' );
 class Charts extends Component {
 
     /**
-     * Holds a list of metra attributes and their names 
-     * 
+     * The block settings
+     * @access public
+     */
+    public static $block = [
+        'title'         => 'Review Charts',
+        'description'   => 'Displays numerical data of reviews in a chart, optionally with a selector to choose the data.',
+        'icon'          => 'chart-bar',
+        'keywords'      => ['chart', 'compare', 'graph', 'reviews']
+    ];
+
+    /**
+     * Holds a list of meta keys that can be charted and their names
+     *
      * @access private
      */
     private $meta = [];
 
     /**
      * Holds a list of attribute ids that are weighted
-     * 
+     *
      * @access private
      */
-    private $weighted = [];    
+    private $weighted = [];
+
+    /**
+     * The parts of the block that can be styled, see Component::get_parts()
+     *
+     * @return array The parts
+     */
+    public static function get_parts() {
+        return [
+            'labels'        => self::part( __('Labels', 'wfr'), '.wfr-chart-selector label', self::PART_TEXT ),
+            'select'        => self::part( __('Data Selector', 'wfr'), '.wfr-chart-selector select', self::PART_BUTTON )
+        ] + self::button_parts( 'buttons', __('Buttons', 'wfr'), '.wfr-charts-weight .atom-button' ) + [
+            'button-active' => self::part( __('Active Button', 'wfr'), '.wfr-charts-weight .atom-button.active', ['color', 'background', 'border'] ),
+            'chart'         => self::part( __('Chart Background', 'wfr'), '.wfr-charts-wrapper', self::PART_BOX ),
+            // The chart is drawn in a canvas, so the colors and font are read from css custom properties by the chart script
+            'chart-bars'    => self::part( __('Chart Bars', 'wfr'), '', ['color'], ['color' => '--wfr-chart-bar-color'] ),
+            'chart-text'    => self::part( __('Chart Text', 'wfr'), '', ['color', 'typography'], ['color' => '--wfr-chart-text-color', 'fontSize' => '--wfr-chart-font-size', 'fontFamily' => '--wfr-chart-font-family'] )
+        ];
+    }
+
+    /**
+     * The attributes for blocks and widgets
+     *
+     * @return array
+     */
+    public static function get_atts() {
+        return [
+            'categories'    => ['type' => 'array', 'default' => [], 'items' => 'integer'],    // Only displays data from these review category ids
+            'tags'          => ['type' => 'array', 'default' => [], 'items' => 'integer'],    // Only displays data from these review tag ids
+            'include'       => ['type' => 'array', 'default' => [], 'items' => 'integer'],    // Only displays data from these reviews
+            'groups'        => ['type' => 'array', 'default' => [], 'items' => 'key'],        // Limits the selector to these groups
+            'meta'          => ['type' => 'string', 'default' => '', 'format' => 'key'],      // The data that is loaded by default
+            'form'          => ['type' => 'boolean', 'default' => true],                      // Shows the data selector
+            'label'         => ['type' => 'string', 'default' => ''],
+            'select'        => ['type' => 'string', 'default' => ''],
+            'weight'        => ['type' => 'boolean', 'default' => false],                     // Allows to show price weighted data
+            'normal'        => ['type' => 'string', 'default' => ''],
+            'weighted'      => ['type' => 'string', 'default' => ''],
+            'id'            => ['type' => 'string', 'default' => '']                          // Unique id for the chart. Generated if empty.
+        ];
+    }
+
+    /**
+     * Converts the attributes into parameters
+     *
+     * @param array $attributes The sanitized attributes
+     * @return array
+     */
+    protected static function attributes_to_params( $attributes ) {
+
+        foreach( ['label', 'select', 'normal', 'weighted'] as $label ) {
+            if( $attributes[$label] === '' ) {
+                unset($attributes[$label]);
+            }
+        }
+
+        $attributes['id']   = self::sanitize_id($attributes['id']);
+        $attributes['id']   = $attributes['id'] ? $attributes['id'] : 'wfrChart' . wp_unique_id();
+        $attributes['load'] = $attributes['meta'] ? true : false;
+
+        return $attributes;
+
+    }
+
+    /**
+     * Sanitizes the chart id. As it is also used as the name of a javascript variable, only letters, numbers and underscores are allowed.
+     *
+     * @param string $id The id
+     * @return string The sanitized id
+     */
+    public static function sanitize_id( $id ) {
+        return is_scalar($id) ? preg_replace( '/[^A-Za-z0-9_]/', '', (string) $id ) : '';
+    }
 
     /**
      * Initialize our component parameters
@@ -32,19 +115,21 @@ class Charts extends Component {
             'form'       => true,                                            // Whether to display a selection form or not
             'groups'     => [],                                              // Limits the display only to certain groups of criteria (for criteria, use sanitized criteria keys)
             'id'         => 'wfrChartData',                                  // The default id for the chart
-            'include'    => [],                                              // If valid, only includes these posts ids in the query 
+            'include'    => [],                                              // If valid, only includes these posts ids in the query
             'label'      => __('Select data to compare in a chart', 'wfr'),  // Label that is used for selecting charts
             'load'       => false,                                           // Loads the selected chart by default if set to true
-            'meta'       => '',                                              // Indicates the metafield that is used as a source of loading and ordering the chart data 
+            'meta'       => '',                                              // Indicates the metafield that is used as a source of loading and ordering the chart data
             'normal'     => __('Normal Values', 'wfr'),                      // The button for normal chart loading
-            'select'     => __('Select data', 'wfr'),                        // Label that is used for the default option             
-            'tags'       => [],                                              // Only displays data from these review tag ids 
-            'weighted'   => __('Price Weighted Values'),                     // The button for weighted chart loading
+            'select'     => __('Select data', 'wfr'),                        // Label that is used for the default option
+            'tags'       => [],                                              // Only displays data from these review tag ids
+            'weighted'   => __('Price Weighted Values', 'wfr'),              // The button for weighted chart loading
             'weight'     => false                                            // Allows to load weighted charts for the given attribute by showing the weighted button
         ] );
 
-        if( ! wp_script_is('wfr-chart') ) {
-            wp_enqueue_script('wfr-chart');
+        $this->params['id'] = self::sanitize_id($this->params['id']);
+
+        foreach( ['categories', 'include', 'tags'] as $ids ) {
+            $this->params[$ids] = wfr_parse_id_list($this->params[$ids]);
         }
 
     }
@@ -52,133 +137,142 @@ class Charts extends Component {
     /**
      * Setups our initial data - displaying the dropdown selector. This formats the data
      */
-    protected function query() {
-
-        global $post;
+    protected function format() {
 
         foreach( ['categories', 'form', 'id', 'include', 'meta', 'normal', 'label', 'select', 'tags', 'weight', 'weighted'] as $param ) {
             if( in_array($param, ['categories', 'include', 'tags']) ) {
-                $this->props[$param] = is_array($this->params[$param]) ? implode(',', $this->params[$param]) : '';
+                $this->props[$param] = implode(',', $this->params[$param]);
             } else {
                 $this->props[$param] = $this->params[$param];
             }
         }
 
         $this->props['class']           = $this->params['load'] ? ' wfr-charts-loaded' : '';
+        $this->props['data']            = false;
+        $this->props['selector_groups'] = $this->get_selector_groups();
 
         /**
-         * Start building our field selectors for the dropdown field
+         * Directly loads all chart data, which is printed within the template
          */
+        if( $this->params['load'] == true ) {
+            $this->props['data'] = $this->get_chart_data();
+        }
+
+        // Chart.js and our scripts render the chart and load the selected data
+        wp_enqueue_script( 'wfr-chart' );
+        wp_enqueue_script( 'wfr-scripts' );
+
+    }
+
+    /**
+     * Returns the groups of data that can be selected for display in the chart.
+     * Also determines which meta keys can be charted and which of these are weighted.
+     *
+     * @return array The groups, with a label and options (meta key => label)
+     */
+    public function get_selector_groups() {
+
+        $groups                 = [];
+        $this->meta             = [];
+        $this->weighted         = [];
 
         // General information
-        $this->props['selector_groups']['general'] = [
+        $groups['general'] = [
             'label'     => __('General', 'wfr'),
             'options'   => [
                 'price'         => __('Price', 'wfr'),
             ]
         ];
 
-        // Save our labels
-        $this->meta['price']        = __('Price', 'wfr');
+        $this->meta['price']    = __('Price', 'wfr');
 
         // Rating
-        $this->props['selector_groups']['rating'] = [
+        $groups['rating'] = [
             'label'     => __('Rating', 'wfr'),
             'options'   => [
                 'rating' => __('Overall Rating', 'wfr')
             ]
         ];
 
-        // Save our labels
-        $this->meta['rating']       = __('Overall Rating', 'wfr');      
+        $this->meta['rating']   = __('Overall Rating', 'wfr');
 
         // Properties
-        if( isset($this->options['properties']) && $this->options['properties'] && isset($this->options['properties'][0]['name']) && $this->options['properties'][0]['name'] ) {
+        if( isset($this->options['properties']) && is_array($this->options['properties']) ) {
 
-            $this->props['selector_groups']['properties'] = [
+            $groups['properties'] = [
                 'label'     => __('Properties', 'wfr'),
                 'options'   => []
-            ];            
+            ];
 
             foreach( $this->options['properties'] as $property ) {
-        
-                // Name and type should be defined
-                if( ! $property['name'] && ! $property['type'] ) {
+
+                // Only numerical properties with a name are supported
+                if( ! isset($property['name'], $property['type']) || ! $property['name'] || $property['type'] !== 'number' ) {
                     continue;
                 }
 
-                // Only numerical properties are supported
-                if(  $property['type'] != 'number' ) {
-                    continue;
-                }
+                $key = wfr_get_item_key($property, '_property');
+                $groups['properties']['options'][$key]  = $property['name'];
+                $this->meta[$key]                       = $property['name'];
 
-                $key = isset($property['key']) && $property['key'] ? sanitize_key($property['key']) : sanitize_key($property['name']) . '_property';
-                $this->props['selector_groups']['properties']['options'][$key]   = esc_html($property['name']);
-                $this->meta[$key]                                               = $property['name'];
-
-                if( $property['weighted'] ) {
-                    $this->weighted[] = $key;    
+                if( isset($property['weighted']) && $property['weighted'] ) {
+                    $this->weighted[] = $key;
                 }
 
             }
 
             // Remove if we don't have any numerical properties
-            if( ! $this->props['selector_groups']['properties']['options'] ) {
-                unset($this->props['selector_groups']['properties']);    
+            if( ! $groups['properties']['options'] ) {
+                unset($groups['properties']);
             }
 
         }
 
         // Additional rating criteria
-        if( isset($this->options['rating_criteria']) && $this->options['rating_criteria'] ) {
+        if( isset($this->options['rating_criteria']) && is_array($this->options['rating_criteria']) ) {
 
             foreach( $this->options['rating_criteria'] as $criteria ) {
 
-                if( ! $criteria['name'] ) {
+                if( ! isset($criteria['name']) || ! $criteria['name'] ) {
                     continue;
-                }                
-                
-                $key = isset($criteria['key'] ) && $criteria['key'] ? sanitize_key($criteria['key']) : sanitize_key($criteria['name']);
-                
+                }
+
+                $key = wfr_get_item_key($criteria);
+
                 // Criteria Rating
-                $this->props['selector_groups']['rating']['options'][$key . '_rating'] = esc_html($criteria['name']);
-                $this->meta[$key . '_rating']                                         = $criteria['name'];
+                $groups['rating']['options'][$key . '_rating']  = $criteria['name'];
+                $this->meta[$key . '_rating']                   = $criteria['name'];
 
                 // Rating attributes
-                if( $this->options[$key . '_attributes']  && isset($this->options[$key . '_attributes'][0]['name']) && $this->options[$key . '_attributes'][0]['name']) {
-                    
-                    $this->props['selector_groups'][$key . '_attributes'] = [
-                        'label'     => esc_html($criteria['name']),
-                        'options'   => []
-                    ]; 
+                if( ! isset($this->options[$key . '_attributes']) || ! is_array($this->options[$key . '_attributes']) ) {
+                    continue;
+                }
 
-                    foreach( $this->options[$key . '_attributes'] as $attribute ) {
+                $groups[$key . '_attributes'] = [
+                    'label'     => $criteria['name'],
+                    'options'   => []
+                ];
 
-                        // Name and type should be defined
-                        if( ! $attribute['name'] && ! $attribute['type'] ) {
-                            continue;
-                        }
+                foreach( $this->options[$key . '_attributes'] as $attribute ) {
 
-                        // Only numerical properties are supported
-                        if(  $attribute['type'] != 'number' ) {
-                            continue;
-                        }
-
-                        $unique = $attribute['key'] ? sanitize_key($attribute['key']) : sanitize_key($attribute['name']) . '_' . $key . '_attribute';
-                        $this->props['selector_groups'][$key . '_attributes']['options'][$unique]    = esc_html($attribute['name']);
-                        $this->meta[$unique]                                                        = $attribute['name'];
-
-                        if( $attribute['weighted'] ) {
-                            $this->weighted[] = $unique;    
-                        }                       
-
+                    // Only numerical attributes with a name are supported
+                    if( ! isset($attribute['name'], $attribute['type']) || ! $attribute['name'] || $attribute['type'] !== 'number' ) {
+                        continue;
                     }
 
-                    // Remove if we don't have any numerical properties
-                    if( ! $this->props['selector_groups'][$key . '_attributes']['options'] ) {
-                        unset($this->props['selector_groups'][$key . '_attributes']);    
-                    }                    
+                    $unique = wfr_get_item_key($attribute, '_' . $key . '_attribute');
+                    $groups[$key . '_attributes']['options'][$unique]   = $attribute['name'];
+                    $this->meta[$unique]                                = $attribute['name'];
 
+                    if( isset($attribute['weighted']) && $attribute['weighted'] ) {
+                        $this->weighted[] = $unique;
+                    }
+
+                }
+
+                // Remove if we don't have any numerical attributes
+                if( ! $groups[$key . '_attributes']['options'] ) {
+                    unset($groups[$key . '_attributes']);
                 }
 
             }
@@ -189,43 +283,42 @@ class Charts extends Component {
          * Only allow certain groups from the selector
          */
         if( $this->params['groups'] ) {
-            foreach( $this->props['selector_groups'] as $key => $group ) {
-                $group = str_replace('_attributes', '', $key);
-                if( ! in_array($group, $this->params['groups']) ) {
-                    unset($this->props['selector_groups'][$key]);
+            foreach( $groups as $key => $group ) {
+                if( ! in_array(str_replace('_attributes', '', $key), (array) $this->params['groups']) ) {
+                    unset($groups[$key]);
                 }
             }
         }
 
-        /**
-         * Directly loads all chart data
-         */
-        if( $this->params['load'] == true ) {
-            $this->get_chart_data();
-        }
-    
+        return $groups;
+
     }
 
     /**
      * Loads chartdata given the set of parameters
-     * 
+     *
      * @return array $data The data for displaying charts
      */
     public function get_chart_data() {
 
         $metakey = sanitize_key($this->params['meta']);
 
+        // Makes sure our list of supported meta keys is available
+        if( ! $this->meta ) {
+            $this->get_selector_groups();
+        }
+
         // Default data structure
         $data = [
             'normal'    => [
-                'dataSet'   => [                
+                'dataSet'   => [
                     'data'          => [],
                     'label'         => isset($this->meta[$metakey]) ? $this->meta[$metakey] : ''
                 ],
                 'labels'   => [],
             ],
             'weighted'  => [
-                'dataSet'   => [                
+                'dataSet'   => [
                     'data'          => [],
                     'label'         => isset($this->meta[$metakey]) ? $this->meta[$metakey] : ''
                 ],
@@ -233,67 +326,63 @@ class Charts extends Component {
             ]
         ];
 
-
         /**
-         * There is no meta key defined.
+         * Only the meta keys that are selectable can be loaded. This prevents that other meta data of reviews can be retrieved.
          */
-        if( ! $this->params['meta'] ) {
+        if( ! $metakey || ! isset($this->meta[$metakey]) ) {
             return $data;
         }
 
         /**
          * Let's draft up a unique cache key based on some variables
          */
-        $unique = $metakey; 
+        $unique = $metakey;
 
         foreach( ['categories', 'include', 'tags'] as $metric ) {
-            if( $this->params[$metric] && is_array($this->params[$metric]) ) {
+            if( $this->params[$metric] ) {
                 $unique .= '_' . substr($metric, 0, 1) . implode('_', $this->params[$metric]);
-            }           
+            }
         }
 
         if( $this->params['weight'] ) {
             $unique .= '_weighted';
-        }  
+        }
 
         /**
-         * Look if we have a value stored to the object cache
+         * Look if we have a value stored to the object cache. The cache is invalidated when posts or their meta change.
          */
-        $cache_key  = 'wfr_chart_data_' . md5( sanitize_key($unique) );
-        $cache      = wp_cache_get($cache_key);
+        $cache_key  = 'chart_data_' . md5( $unique . wp_cache_get_last_changed('posts') . get_locale() );
+        $cache      = wp_cache_get( $cache_key, 'wfr' );
 
         if( $cache ) {
             return $cache;
         }
 
         /**
-         * Get price data
-         */
-
-
-        /**
          * Retrieve our reviews
          */
         $args = [
-            'fields'            => 'ids', 
-            'meta_key'          => sanitize_key($this->params['meta']), 
-            'orderby'           => 'meta_value_num', 
-            'posts_per_page'    => -1, 
+            'fields'            => 'ids',
+            'meta_key'          => $metakey,
+            'orderby'           => 'meta_value_num',
+            'posts_per_page'    => 500,
             'post_type'         => 'reviews',
-            'status'            => 'publish'
+            'post_status'       => 'publish',
+            'has_password'      => false, // The data is cached for all users, so password protected reviews are never included
+            'no_found_rows'     => true
         ];
 
-        if( $this->params['categories'] && is_array($this->params['categories']) ) {
+        if( $this->params['categories'] ) {
             $args['tax_query'][] = ['taxonomy' => 'reviews_category', 'terms' => $this->params['categories']];
         }
 
-        if( $this->params['include'] && is_array($this->params['include']) ) {
+        if( $this->params['include'] ) {
             $args['post__in'] = $this->params['include'];
-        }        
+        }
 
-        if( $this->params['tags'] && is_array($this->params['tags']) ) {
+        if( $this->params['tags'] ) {
             $args['tax_query'][] = ['taxonomy' => 'reviews_tag', 'terms' => $this->params['tags']];
-        }        
+        }
 
         $reviews = get_posts($args);
 
@@ -307,44 +396,46 @@ class Charts extends Component {
             return $data;
         }
 
-        // Retrieve the specific data per review
-        foreach( $reviews as $key => $review ) {
-            $meta                           = get_post_meta( $review, sanitize_key($this->params['meta']), true );
+        // Loads the reviews and their meta in a few queries, instead of several queries for each review
+        _prime_post_caches( array_map('intval', $reviews), false, true );
 
-            /**
-             * Get price data, so we can add this to the plan description
-             * and eventually add weighted charts. A bit ugly now, but it works.
-             */
-            $priceCurrency  = get_post_meta($review, 'price_currency', true);
-            $priceUnit      = get_post_meta($review, 'price_unit', true);   
-            $plans          = get_post_meta($review, 'plans', true);      
+        $weighted = $this->params['weight'] && in_array($metakey, $this->weighted);
+
+        // Retrieve the specific data per review
+        foreach( $reviews as $review ) {
+
+            $meta           = get_post_meta( $review, $metakey, true );
+            $priceCurrency  = get_post_meta( $review, 'price_currency', true );
+            $priceUnit      = get_post_meta( $review, 'price_unit', true );
+            $plans          = get_post_meta( $review, 'plans', true );
 
             // If a number field is repeatable, thus has multiple values. Often used for various plans in one item
-            if( is_array($meta) && isset($meta[0]['name']) && isset($meta[0]['value']) ) {
+            if( is_array($meta) && isset($meta[0]['value']) ) {
 
                 foreach( $meta as $planValueSet ) {
 
-                    $planPrice  = $planValueSet['price'];
-                    $planName   = $planValueSet['name'];
+                    $planPrice  = isset($planValueSet['price']) ? $planValueSet['price'] : '';
+                    $planName   = isset($planValueSet['name']) ? $planValueSet['name'] : '';
 
                     // Retrieve the correct plan name and price from our selection of plans
-                    if( is_array($plans) ) {
+                    if( is_array($plans) && isset($planValueSet['plan']) ) {
                         foreach( $plans as $plan ) {
-                            if( sanitize_key($plan['name']) == $planValueSet['plan'] ) {
-                                $planPrice  = $planPrice ? $planPrice : $plan['price'];
+                            if( isset($plan['name']) && sanitize_key($plan['name']) == $planValueSet['plan'] ) {
+                                $planPrice  = $planPrice ? $planPrice : (isset($plan['price']) ? $plan['price'] : '');
                                 $planName   = $planName ? $planName : $plan['name'];
                                 break;
                             }
-                        }    
-                    }               
+                        }
+                    }
 
-                    $values = $this->format_data( $planValueSet['value'], $planName, $planPrice, $priceCurrency, $priceUnit ); 
-                   
+                    $planName   = $planName ? get_the_title($review) . ' - ' . $planName : get_the_title($review);
+                    $values     = $this->format_data( $planValueSet['value'], $planName, $planPrice, $priceCurrency, $priceUnit );
+
                     if( $values['normal'] ) {
                         $metrics['normal'][] = $values['normal'];
                     }
 
-                    if( $this->params['weight'] && $values['weighted'] && in_array($this->params['meta'], $this->weighted) ) {
+                    if( $weighted && $values['weighted'] ) {
                         $metrics['weighted'][] = $values['weighted'];
                     }
 
@@ -352,14 +443,14 @@ class Charts extends Component {
 
             } else {
 
-                $price          = $this->params['meta'] === 'price' ? $meta : get_post_meta($review, 'price', true); 
-                $values         = $this->format_data( $meta, get_the_title($review), $price, $priceCurrency, $priceUnit ); 
+                $price          = $metakey === 'price' ? $meta : get_post_meta($review, 'price', true);
+                $values         = $this->format_data( $meta, get_the_title($review), $price, $priceCurrency, $priceUnit );
 
                 if( $values['normal'] ) {
                     $metrics['normal'][] = $values['normal'];
                 }
 
-                if( $this->params['weight'] && $values['weighted'] && in_array($this->params['meta'], $this->weighted) ) {
+                if( $weighted && $values['weighted'] ) {
                     $metrics['weighted'][] = $values['weighted'];
                 }
 
@@ -367,59 +458,74 @@ class Charts extends Component {
         }
 
         // Sort our metrics on value
-        usort( $metrics['normal'], function($a, $b) {
-            return $b['value'] <=> $a['value'];
-        });
-
-        // Sort weighted values if we have them
-        if( $this->params['weight'] ) {
-            usort( $metrics['weighted'], function($a, $b) {
+        foreach( $metrics as $context => $values ) {
+            usort( $metrics[$context], function($a, $b) {
                 return $b['value'] <=> $a['value'];
-            });       
+            });
         }
 
         // Set our chart data
         foreach( $metrics as $context => $values ) {
-            foreach( $values as $key => $value ) {
-                $data[$context]['labels'][]               = $value['label'];
-                $data[$context]['dataSet']['data'][]      = $value['value']; 
-            }      
+            foreach( $values as $value ) {
+                $data[$context]['labels'][]               = html_entity_decode( wp_strip_all_tags($value['label']), ENT_QUOTES, get_bloginfo('charset') );
+                $data[$context]['dataSet']['data'][]      = $value['value'];
+            }
         }
 
-        wp_cache_set( $cache_key, $data );
+        wp_cache_set( $cache_key, $data, 'wfr', DAY_IN_SECONDS );
 
-        // Loads the chart by an instant, thus requiring the values directly.
-        if( $this->params['load'] == true ) {
-            wp_localize_script( 'wfr-scripts', 'chart' . $this->params['id'], $data );    
-        } else {
-            return $data;
+        return $data;
+
+    }
+
+    /**
+     * Encodes chart data as JSON. Floats are encoded with their shortest representation (such as 4.2 instead
+     * of 4.2000000000000002), regardless of the serialize_precision setting of the server.
+     *
+     * @param mixed $data   The data
+     * @param int   $flags  The flags for wp_json_encode
+     *
+     * @return string|false The JSON
+     */
+    public static function encode_data( $data, $flags = 0 ) {
+
+        $precision = ini_get('serialize_precision');
+        @ini_set('serialize_precision', '-1');
+
+        $json = wp_json_encode( $data, $flags );
+
+        if( $precision !== false ) {
+            @ini_set('serialize_precision', $precision);
         }
+
+        return $json;
 
     }
 
     /**
      * Formats our values and labels for the given chart
-     * 
+     *
      * @param   Float       $value The numerical input value
      * @param   String      $label The label associated with the data
      * @param   Float       $price The price associated with the value
      * @param   String      $currency The price currency for the data
      * @param   String      $unit The united for the price
-     * 
+     *
      * @return  Array       $data The formatted values
      */
     private function format_data( $value, $label, $price, $currency, $unit = '' ) {
 
-        $currency   = $currency ? $currency : $this->options['review_currency'];
+        $currency   = $currency ? $currency : (isset($this->options['review_currency']) ? $this->options['review_currency'] : '');
         $unit       = $unit ? ' ' . $unit : '';
 
-        $details    = $price ? ' (' . $currency . $price . $unit . ')' : '';
+        // Free reviews, with a price of 0, also show their price
+        $details    = is_numeric($price) ? ' (' . $currency . $price . $unit . ')' : '';
         $data       = ['normal' => false, 'weighted' => false];
-       
-        $weighted    = is_numeric($price) && is_numeric($value) ? $value/$price : '';
+
+        $weighted   = is_numeric($price) && floatval($price) && is_numeric($value) ? $value/$price : '';
 
         if( is_numeric($value) ) {
-            $data['normal']   = ['label' => $label . $details, 'value' => floatval($value)];
+            $data['normal']   = ['label' => $label . $details, 'value' => round(floatval($value), 2)];
         }
 
         if( is_numeric($weighted) ) {

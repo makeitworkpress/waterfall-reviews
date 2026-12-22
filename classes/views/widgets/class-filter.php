@@ -104,7 +104,7 @@ class Filter extends WP_Widget {
 	public function widget( $args, $instance ) {
 
 		// Bail out if we only show at certain taxonomies
-		if( isset(get_queried_object()->term_id) && $instance['display'] && get_queried_object()->term_id != $instance['display'] ) {
+		if( isset(get_queried_object()->term_id) && ! empty($instance['display']) && get_queried_object()->term_id != $instance['display'] ) {
 			return;
 		}		
         
@@ -116,7 +116,19 @@ class Filter extends WP_Widget {
 			$instance['category'] = get_queried_object()->term_id;
 		}
 
-		$filter = new Components\Filter( $instance );
+		// The settings are sanitized as the attributes of the filter component. The placeholder is saved under its former name.
+		if( isset($instance['searchPlaceholder']) ) {
+			$instance['search_placeholder'] = $instance['searchPlaceholder'];
+		}
+
+		$settings = $this->component_settings( 'Waterfall_Reviews\Views\Components\Filter', $instance );
+
+		if( isset($settings['search_placeholder']) ) {
+			$settings['searchPlaceholder'] = $settings['search_placeholder'];
+			unset($settings['search_placeholder']);
+		}
+
+		$filter = new Components\Filter( $settings );
 		$filter->render();
         
         echo $args['after_widget'];

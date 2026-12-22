@@ -1,14 +1,19 @@
 <?php
 /**
- * Displays an in between section with a document, for use in the articles itself
+ * Elementor widget for displaying a grid or list of reviews
  */
 namespace Waterfall_Reviews\Views\Elementor;
-use Waterfall_Reviews\Views\Components as Components;
 use Elementor as Elementor;
 
 defined( 'ABSPATH' ) or die( 'Go eat veggies!' );
 
-class Reviews extends Elementor\Widget_Base {
+class Reviews extends Widget {
+
+    /**
+     * The component rendered by this widget
+     * @access protected
+     */
+    protected static $component = 'Waterfall_Reviews\Views\Components\Reviews';
 
 	/**
 	 * Retrieves the name for the widget
@@ -38,14 +43,6 @@ class Reviews extends Elementor\Widget_Base {
 	}
 
     
-    /**
-	 * Name for the category used
-	 *
-	 * @return string Category name
-     */	
-	public function get_categories() {
-		return ['waterfall-widgets'];
-	}	
     
 	/**
 	 * Registers the custom widget controls. 
@@ -94,6 +91,16 @@ class Reviews extends Elementor\Widget_Base {
 				'type'      => Elementor\Controls_Manager::SELECT,
 				'default'   => 'third',
 				'options'   => wf_get_column_options()
+			]
+		);
+
+		$this->add_control(
+			'target',
+			[
+				'label'     	=> __( 'Target ID', 'wfr' ),
+				'description'   => __( 'A Reviews Filter widget with the same Target ID filters these reviews.', 'wfr' ),
+				'type'      	=> Elementor\Controls_Manager::TEXT,
+				'default'   	=> 'wfr-reviews-component',
 			]
 		);
 
@@ -253,40 +260,11 @@ class Reviews extends Elementor\Widget_Base {
 			]
 		);
 		
-		$this->add_control(
-			'number',
-			[
-				'label'     	=> __('Number of Reviews to Display', 'wfr'),
-				'type'      	=> Elementor\Controls_Manager::NUMBER,
-				'default'   	=> 3,
-				'min'   		=> 0
-			]
-		);
+		$this->add_number( 'number', __('Number of Reviews to Display', 'wfr') );
+		$this->add_number( 'offset', __('Reviews Offset', 'wfr'), __('The offset is the number of reviews skipped at the beginning of the list.', 'wfr') );
 
-		$this->add_control(
-			'offset',
-			[
-				'label'     	=> __('Reviews Offset', 'wfr'),
-				'description'   => __('The offset is the number of reviews skipped at the beginning of the list.', 'wfr'),
-				'type'      	=> Elementor\Controls_Manager::NUMBER,
-				'default'   	=> 0,
-				'min'   		=> 0
-			]
-		);
+		$reviews = self::get_review_options();
 
-		$reviews = wp_cache_get('wfr_reviews_select_values');
-
-		if( ! $reviews ) {
-			$posts = get_posts( ['fields' => 'ids', 'post_type' => 'reviews', 'posts_per_page' => -1, 'order_by' => 'title', 'order' => 'ASC'] );
-			
-			if( $posts ) {
-				foreach( $posts as $id ) {
-					$reviews[$id] = get_the_title($id);
-				}
-				wp_cache_add('wfr_reviews_select_values', $reviews);
-			} 
-		}
-		
 		if( $reviews ) {
 			foreach( ['exclude' => __('Exclude', 'wfr'), 'include' => __('Include', 'wfr')] as $key => $label ) {
 				$this->add_control(
@@ -303,25 +281,7 @@ class Reviews extends Elementor\Widget_Base {
 		}
 
 		// Sorting
-		$sorts = [
-			'date_desc'		=> __('Date (New-Old)', 'wfr'),
-			'date_asc'		=> __('Date (Old-New)', 'wfr'),
-			'price_desc'    => __('Price (High-Low)', 'wfr'),
-			'price_asc'     => __('Price (Low-High)', 'wfr'),
-			'rating_desc'   => __('Rating (High-Low)', 'wfr'),
-			'rating_asc'    => __('Rating (Low-High)', 'wfr'),
-			'title_asc'     => __('Title (A-Z)', 'wfr'),
-			'title_desc'    => __('Title (Z-A)', 'wfr'),
-			'value_desc'    => __('Value (High-Low)', 'wfr'),
-			'value_asc'     => __('Value (Low-High)', 'wfr')
-		];		
-
-		$options = get_option('waterfall_options'); 
-
-		if( isset($options['rating_visitors']) && $options['rating_visitors'] ) {
-			$sorts['visitor_rating_asc']    = __('Visitors Rating (Low-High)', 'wfr');
-			$sorts['visitor_rating_desc']   = __('Visitors Rating (High-Low)', 'wfr');   
-		}		
+		$sorts = wfr_get_sort_options();
 
 		$this->add_control(
 			'sort',
@@ -336,13 +296,13 @@ class Reviews extends Elementor\Widget_Base {
     	$taxonomies = [
 			'categories' => [
 				'description'	=> __('Displays reviews from the selected categories', 'wfr'),
-				'label' 		=> 'Reviews Category', 
-				'terms' 		=> get_terms( ['fields' => 'id=>name', 'hide_empty' => false, 'taxonomy' => 'reviews_category'] ) 
+				'label' 		=> __('Reviews Category', 'wfr'),
+				'terms' 		=> self::get_term_options('reviews_category')
 			],
 			'tags'		 => [
 				'description'	=> __('Displays reviews from the selected tags', 'wfr'),
-				'label' 		=> 'Reviews tag', 
-				'terms' 		=> get_terms( ['fields' => 'id=>name', 'hide_empty' => false, 'taxonomy' => 'reviews_tag'] )				
+				'label' 		=> __('Reviews Tag', 'wfr'),
+				'terms' 		=> self::get_term_options('reviews_tag')
 			]
 		];
 
@@ -405,130 +365,48 @@ class Reviews extends Elementor\Widget_Base {
 			]
         );
 		
-		$this->add_group_control(
-			Elementor\Group_Control_Typography::get_type(),
-			[
-				'name' 		=> 'title_typography',
-				'label' 	=> __( 'Title Typography', 'wfr' ),
-				'selector'	=> '{{WRAPPER}} .entry-title'
-				// 'scheme' 	=> Elementor\Core\Schemes\Typography::TYPOGRAPHY_3,
-			]
-		);		
+		$this->add_text_style( 'title', __('Title', 'wfr'), '.entry-title' );		
 		
 		$this->end_controls_section();		
     }
 	
 	/**
-	 * Renders the output of the widget
+	 * Converts the Elementor settings into the settings of the reviews component
+	 *
+	 * @return array The settings
 	 */
-	protected function render() {
-		
-		$settings 	= $this->get_settings();
+	protected function get_component_settings() {
 
-		/**
-		 * Direct Arguments
-		 */
-		$args		= [
-			'button'			=> $settings['button'] ? true : false,
-			'button_label'		=> $settings['button'],
-			'post_properties' 	=> [
-				'grid' 			=> $settings['grid'],
-				'header_atoms'  => [
-					'title'     => ['atom' => 'title', 'properties' => ['attributes' => ['itemprop' => 'name headline', 'class' => 'entry-title'], 'tag' => $settings['title_tag'] ? $settings['title_tag'] : 'h2', 'link' => 'post']]     
-				],				
-				'image'					=> [
-					'attributes' 	=> ['class'=> 'entry-image',],
-					'enlarge' 		=> $settings['image_enlarge'], 
-					'float' 			=> $settings['image_float'], 
-					'link'      	=> 'post',
-					'size' 				=> isset($settings['image_size']) && $settings['image_size'] ? $settings['image_size'] : 'ld-square'
-				]
-			],
-			'featured'			=> $settings['image_featured'],
-			'price'					=> $settings['price'],
-			'price_button'	=> $settings['price_button'],
-			'rating'				=> $settings['rating'],
-			'summary'				=> $settings['summary'],
-			'query_args'		=> [
-				'offset' 			=> $settings['offset'],	
-				'posts_per_page' 	=> $settings['number']	
-			],
-			'view'				=> $settings['view']	
+		$settings = $this->get_settings_for_display();
+
+		return [
+			'button'		=> isset($settings['button']) ? $settings['button'] : '',
+			'categories'	=> isset($settings['categories']) ? $settings['categories'] : [],
+			'exclude'		=> isset($settings['exclude']) ? $settings['exclude'] : [],
+			'excerpt'		=> isset($settings['excerpt']) ? $settings['excerpt'] : '',
+			'featured'		=> isset($settings['image_featured']) ? $settings['image_featured'] : 'standard',
+			'grid'			=> isset($settings['grid']) ? $settings['grid'] : 'third',
+			'height'		=> 0, // The minimum height is applied through the selectors of the control
+			'image'			=> isset($settings['image']) ? $settings['image'] : 'yes',
+			'image_enlarge'	=> isset($settings['image_enlarge']) ? $settings['image_enlarge'] : '',
+			'image_float'	=> isset($settings['image_float']) ? $settings['image_float'] : 'none',
+			// The image size group control saves the size as image_size_size
+			'image_size'	=> isset($settings['image_size_size']) && $settings['image_size_size'] && $settings['image_size_size'] !== 'custom' ? $settings['image_size_size'] : 'square-ld',
+			'include'		=> isset($settings['include']) ? $settings['include'] : [],
+			'number'		=> isset($settings['number']) ? $settings['number'] : 3,
+			'offset'		=> isset($settings['offset']) ? $settings['offset'] : 0,
+			'pagination'	=> isset($settings['pagination']) ? $settings['pagination'] : '',
+			'price'			=> isset($settings['price']) ? $settings['price'] : '',
+			'price_button'	=> isset($settings['price_button']) ? $settings['price_button'] : '',
+			'rating'		=> isset($settings['rating']) ? $settings['rating'] : '',
+			'sort'			=> isset($settings['sort']) ? $settings['sort'] : 'date_desc',
+			'summary'		=> isset($settings['summary']) ? $settings['summary'] : '',
+			'tags'			=> isset($settings['tags']) ? $settings['tags'] : [],
+			'target'		=> isset($settings['target']) ? $settings['target'] : 'wfr-reviews-component',
+			'title'			=> isset($settings['title_tag']) ? $settings['title_tag'] : 'h4',
+			'view'			=> isset($settings['view']) ? $settings['view'] : 'list'
 		];
 
-		/**
-		 * Element Settings
-		 */
-		if( $settings['excerpt'] ) {
-			$args['post_properties']['content_atoms'] = ['content' => ['atom' => 'content', 'properties' => ['type' => 'excerpt']]];
-		} else {
-			$args['post_properties']['content_atoms'] = [];	
-		}
+	}
 
-		/**
-		 * General Settings
-		 */
-		if( $settings['height']['size'] ) {
-			$args['post_properties']['attributes'] = ['style' => ['min-height' =>  $settings['height']['size'] .  $settings['height']['unit']]];
-		}	
-		
-		/**
-		 * Image Settings
-		 */
-		if( ! $settings['image'] ) {
-			$args['post_properties']['image'] 	= [];
-		}
-
-		/**
-		 * Query Settings
-		 */
-		if( isset($settings['categories']) && $settings['categories'] ) {
-			$args['query_args']['tax_query'][] 	= ['taxonomy' => 'reviews_category', 'terms' => $settings['categories']];
-		}
-
-		if( $settings['exclude'] ) {
-			$args['query_args']['post__not_in']	= $settings['exclude'];
-		}
-		
-		if( $settings['include'] ) {
-			$args['query_args']['post__in']		= $settings['include'];
-		}
-		
-		if( $settings['sort'] ) {
-			$args['query_args']					= sorting_arguments($args['query_args'], $settings['sort']);
-		}		
-
-		if( isset($settings['tags']) && $settings['tags'] ) {
-			$args['query_args']['tax_query'][] 	= ['taxonomy' => 'reviews_tag', 'terms' => $settings['tags']];
-		}
-		
-		if( $settings['pagination'] == 'yes' ) {
-			$args['pagination'] = ['type' => 'numbers'];
-		} else {
-			$args['pagination'] = false;	
-		}
-		
-		$reviews 	= new Components\Reviews( $args );
-		$reviews->render();
-    
-    }
-
-	/**
-	 * Render output in the editor.
-	 *
-	 * Written as a Backbone JavaScript template and used to generate the live preview.
-	 *
-	 * @access protected
-	 */
-	 protected function _content_template() {}
-		
-	/**
-	 * Render  as plain content.
-	 *
-	 * Override the default render behavior, don't render sidebar content.
-	 *
-	 * @access public
-	 */
-	public function render_plain_content() {}    
-
-}        
+}

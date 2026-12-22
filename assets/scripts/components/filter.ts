@@ -7,7 +7,7 @@
  * silently drop the filter. Instead, pagination and infinite scroll both
  * simply re-run the filter request for the page they point to.
  */
-import { ajax, hide, rangeValue } from '../utils';
+import { ajax, claimElements, hide, rangeValue } from '../utils';
 import { charts } from './charts';
 
 interface FilterOptions {
@@ -30,12 +30,16 @@ class Filter {
     /** Targets that already have their infinite scroll listener bound. */
     private infiniteScrollBound = new Set<string>();
 
-    public initialize(): void {
-        document
-            .querySelectorAll<HTMLFormElement>('.wfr-filter')
-            .forEach((form) => this.listener(form));
-
-        this.ratingSlider();
+    /**
+     * Sets up every filter within the scope that has not been set up yet.
+     *
+     * @param scope The element or document to search in.
+     */
+    public initialize(scope: ParentNode = document): void {
+        claimElements<HTMLFormElement>('.wfr-filter', scope).forEach((form) => {
+            this.listener(form);
+            this.ratingSlider(form);
+        });
     }
 
     /**
@@ -50,6 +54,13 @@ class Filter {
         data.append('action', 'filter_reviews');
 
         const target = form.dataset.target ?? '';
+        data.append('target', target);
+
+        // The display settings of the targeted reviews, so the results are displayed in the same way. Sanitized by the server.
+        const settings = document.querySelector<HTMLElement>(`div[data-id="${CSS.escape(target)}"]`)?.dataset.settings;
+        if (settings) {
+            data.append('settings', settings);
+        }
 
         // We're viewing a review category page.
         const category = form.dataset.category;
@@ -67,12 +78,12 @@ class Filter {
         return ajax({
             beforeSend: () => {
                 document
-                    .querySelector(`div[data-id="${target}"]`)
+                    .querySelector(`div[data-id="${CSS.escape(target)}"]`)
                     ?.classList.add('components-loading');
             },
             complete: () => {
                 document
-                    .querySelector(`div[data-id="${target}"]`)
+                    .querySelector(`div[data-id="${CSS.escape(target)}"]`)
                     ?.classList.remove('components-loading');
             },
             data,
@@ -115,13 +126,12 @@ class Filter {
                 if (typeof response.data.posts !== 'undefined') {
                     const select =
                         document
-                            .querySelector(`div[data-id="${target}"]`)
+                            .querySelector(`div[data-id="${CSS.escape(target)}"]`)
                             ?.closest('.atom-tabs-content')
                             ?.querySelector<HTMLSelectElement>('.wfr-chart-selector select') ??
                         null;
 
-                    charts.posts = response.data.posts;
-                    charts.listener(select);
+                    charts.listener(select, response.data.posts as number[]);
                 }
             },
         });
@@ -135,10 +145,10 @@ class Filter {
      * @param append Appends the posts instead of replacing the container.
      */
     private applyResults(target: string, html: string, append: boolean): HTMLElement | null {
-        const container = document.querySelector<HTMLElement>(`div[data-id="${target}"]`);
+        const container = document.querySelector<HTMLElement>(`div[data-id="${CSS.escape(target)}"]`);
         const incoming = new DOMParser()
             .parseFromString(html, 'text/html')
-            .querySelector<HTMLElement>(`div[data-id="${target}"]`);
+            .querySelector<HTMLElement>(`div[data-id="${CSS.escape(target)}"]`);
 
         if (!container || !incoming) {
             return null;
@@ -215,7 +225,7 @@ class Filter {
                 return;
             }
 
-            const current = document.querySelector<HTMLElement>(`div[data-id="${target}"]`);
+            const current = document.querySelector<HTMLElement>(`div[data-id="${CSS.escape(target)}"]`);
             if (!current || window.innerHeight < current.getBoundingClientRect().bottom) {
                 return;
             }
@@ -285,17 +295,16 @@ class Filter {
     }
 
     /**
-     * Sets the value of our rating slider.
+     * Sets the value of the rating slider of a filter.
+     *
+     * @param form The filter form.
      */
-    private ratingSlider(): void {
-        // Also set the value on page load.
-        rangeValue('.wfr-filter-rating input');
-
-        document
-            .querySelectorAll<HTMLInputElement>('.wfr-filter-rating input')
-            .forEach((input) => {
-                input.addEventListener('change', () => rangeValue(input));
-            });
+    private ratingSlider(form: HTMLFormElement): void {
+        form.querySelectorAll<HTMLInputElement>('.wfr-filter-rating input').forEach((input) => {
+            // Also set the value on page load.
+            rangeValue(input);
+            input.addEventListener('change', () => rangeValue(input));
+        });
     }
 }
 

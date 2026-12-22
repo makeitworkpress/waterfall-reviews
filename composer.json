@@ -8,14 +8,14 @@
         }        
     ],
     "require": {
-        "php": ">=7.4",
+        "php": ">=8.1",
         "makeitworkpress/wp-updater": "dev-master"
     },
     "license": "GPL",
     "homepage": "https://github.com/makeitworkpress/waterfall-reviews/",
     "authors": [ 
         {
-            "name": "Michiel Tramper",
+            "name": "Make it WorkPress",
             "email": "hello@makeitwork.press",
             "homepage": "https://makeitwork.press"
 

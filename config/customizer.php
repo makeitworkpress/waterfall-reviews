@@ -9,6 +9,12 @@ defined( 'ABSPATH' ) or die('Go eat veggies!');
  */
 $theme_options = wf_get_data(); 
 
+/**
+ * The defaults of our fields are defined in wfr_get_layout_defaults(), so the customizer, the saved defaults and the front-end
+ * fallbacks are always the same. They are applied to the fields at the end of this file.
+ */
+$layout_defaults = wfr_get_layout_defaults();
+
 
 /**
  * Adds our additional customizer fields for review singles and archives
@@ -197,13 +203,13 @@ $layout_panel['fields']['sections']['reviews_content']['fields'][] = [
 
 $layout_panel['fields']['sections']['reviews_content']['fields'][] = [
     'default'       => 'none',
-    'description'   => __('Determines if you load the standard featured image or from the media settings.', 'waterfall'),
+    'description'   => __('Determines if you load the standard featured image or from the media settings.', 'wfr'),
     'id'            => 'reviews_related_featured',
     'choices'       => [
         'standard'  => __('Standard Featured Image', 'wfr'),
         'logo'      => __('Image from Logo in Media', 'wfr')
     ],
-    'title'         => __('Featured Image Related Reviews', 'waterfall'),
+    'title'         => __('Featured Image Related Reviews', 'wfr'),
     'type'          => 'select'
 ];
 
@@ -218,7 +224,7 @@ $layout_panel['fields']['sections']['reviews_content']['fields'][] = [
     'default'       => '',
     'id'            => 'reviews_related_price_button',
     'title'         => __('Optional Text for Pricebutton', 'wfr'),
-    'description'   => __('If set, shows a button with above text linking to the supplier.', 'waterfall'),
+    'description'   => __('If set, shows a button with above text linking to the supplier.', 'wfr'),
     'type'          => 'input', 
     'selector'      => [
         'html'      => true,
@@ -297,18 +303,18 @@ $layout_panel['fields']['sections']['reviews_content']['fields'][] = [
 
 $layout_panel['fields']['sections']['reviews_content']['fields'][] = [
     'default'       => 'third',
-    'description'   => __('Amount of grid columns for posts.', 'waterfall'),
+    'description'   => __('Amount of grid columns for posts.', 'wfr'),
     'id'            => 'reviews_similar_grid',
     'choices'       => wf_get_column_options(),
-    'title'         => __('Similar Reviews  Posts Columns', 'waterfall'),
+    'title'         => __('Similar Reviews  Posts Columns', 'wfr'),
     'type'          => 'select'
 ];
 
 $layout_panel['fields']['sections']['reviews_content']['fields'][] = [
     'default'       => '',
-    'description'   => __('Minimum height of related posts in pixels.', 'waterfall'),
+    'description'   => __('Minimum height of related posts in pixels.', 'wfr'),
     'id'            => 'reviews_similar_height',
-    'title'         => __('Similar Reviews  Posts Height', 'waterfall'),
+    'title'         => __('Similar Reviews  Posts Height', 'wfr'),
     'selector'      => ['selector' => '.related-posts .molecule-post', 'property' => 'min-height'],
     'transport'     => 'postMessage',                 
     'type'          => 'number'
@@ -316,34 +322,34 @@ $layout_panel['fields']['sections']['reviews_content']['fields'][] = [
 
 $layout_panel['fields']['sections']['reviews_content']['fields'][] = [
     'default'       => 'square-ld',
-    'description'   => __('Featured Image size within related posts.', 'waterfall'),
+    'description'   => __('Featured Image size within related posts.', 'wfr'),
     'id'            => 'reviews_similar_image',
     'choices'       => wf_get_image_sizes(),
-    'title'         => __('Similar Reviews  Featured Image Size', 'waterfall'),
+    'title'         => __('Similar Reviews  Featured Image Size', 'wfr'),
     'type'          => 'select'
 ]; 
 
 $layout_panel['fields']['sections']['reviews_content']['fields'][] = [
     'default'       => 'none',
-    'description'   => __('Float of featured image within the related posts.', 'waterfall'),
+    'description'   => __('Float of featured image within the related posts.', 'wfr'),
     'id'            => 'reviews_similar_image_float',
     'choices'       => wf_get_float_options(),
-    'title'         => __('Similar Reviews Featured Image Float', 'waterfall'),
+    'title'         => __('Similar Reviews Featured Image Float', 'wfr'),
     'type'          => 'select'
 ];
 
 $layout_panel['fields']['sections']['reviews_content']['fields'][] = [
     'default'       => '',
     'id'            => 'reviews_similar_image_enlarge',
-    'title'         => __('Enlarge Featured Image on Hover', 'waterfall'),
+    'title'         => __('Enlarge Featured Image on Hover', 'wfr'),
     'type'          => 'checkbox'
 ];  
 
 $layout_panel['fields']['sections']['reviews_content']['fields'][] = [
     'default'       => '',
     'id'            => 'reviews_similar_button',
-    'title'         => __('Text of Similar Reviews Button', 'waterfall'),
-    'description'   => __('The title inside the buttons. Leave empty to remove the button.', 'waterfall'), 
+    'title'         => __('Text of Similar Reviews Button', 'wfr'),
+    'description'   => __('The title inside the buttons. Leave empty to remove the button.', 'wfr'), 
     'selector'      => ['selector' => '.wfr-similar-reviews .atom-button span', 'html' => true],
     'transport'     => 'postMessage',                   
     'type'          => 'input'
@@ -351,13 +357,13 @@ $layout_panel['fields']['sections']['reviews_content']['fields'][] = [
 
 $layout_panel['fields']['sections']['reviews_content']['fields'][] = [
     'default'       => 'none',
-    'description'   => __('Determines if you load the standard featured image or from the media settings.', 'waterfall'),
+    'description'   => __('Determines if you load the standard featured image or from the media settings.', 'wfr'),
     'id'            => 'reviews_similar_featured',
     'choices'       => [
         'standard'  => __('Standard Featured Image', 'wfr'),
         'logo'      => __('Image from Logo in Media', 'wfr')
     ],
-    'title'         => __('Featured Image Similar Reviews', 'waterfall'),
+    'title'         => __('Featured Image Similar Reviews', 'wfr'),
     'type'          => 'select'
 ];
 
@@ -372,7 +378,7 @@ $layout_panel['fields']['sections']['reviews_content']['fields'][] = [
     'default'       => '',
     'id'            => 'reviews_similar_price_button',
     'title'         => __('Optional Text for Pricebutton', 'wfr'),
-    'description'   => __('If set, shows a button with above text linking to the supplier.', 'waterfall'),
+    'description'   => __('If set, shows a button with above text linking to the supplier.', 'wfr'),
     'type'          => 'input',
     'selector'      => [
         'html'      => true,
@@ -501,14 +507,14 @@ $layout_panel['fields']['sections']['reviews_archives']['fields'][] = [
 ];
 
 $layout_panel['fields']['sections']['reviews_archives']['fields'][] = [
-    'default'       => 'none',
-    'description'   => __('Determines if you load the standard featured image or from the media settings.', 'waterfall'),
+    'default'       => 'standard',
+    'description'   => __('Determines if you load the standard featured image or from the media settings.', 'wfr'),
     'id'            => 'reviews_archive_content_featured',
     'choices'       => [
         'standard'  => __('Standard Featured Image', 'wfr'),
         'logo'      => __('Image from Logo in Media', 'wfr')
     ],
-    'title'         => __('Featured Image Reviews', 'waterfall'),
+    'title'         => __('Featured Image Reviews', 'wfr'),
     'type'          => 'select'
 ];
 
@@ -523,7 +529,7 @@ $layout_panel['fields']['sections']['reviews_archives']['fields'][] = [
     'default'       => '',
     'id'            => 'reviews_archive_content_price_button',
     'title'         => __('Optional Text for Pricebutton', 'wfr'),
-    'description'   => __('If set, shows a button with above text linking to the supplier.', 'waterfall'),
+    'description'   => __('If set, shows a button with above text linking to the supplier.', 'wfr'),
     'type'          => 'input',
     'selector'      => [
         'html'      => true,
@@ -639,3 +645,22 @@ $colors_panel['fields']['sections'][] = [
         ]             
     ]    
 ];
+
+/**
+ * Apply our shared defaults to the fields that we have added
+ */
+if( isset($layout_panel['fields']['sections']) && is_array($layout_panel['fields']['sections']) ) {
+    foreach( $layout_panel['fields']['sections'] as $section_key => $section ) {
+
+        if( ! isset($section['fields']) || ! is_array($section['fields']) ) {
+            continue;
+        }
+
+        foreach( $section['fields'] as $field_key => $field ) {
+            if( isset($field['id']) && array_key_exists($field['id'], $layout_defaults) && (! isset($field['type']) || $field['type'] !== 'heading') ) {
+                $layout_panel['fields']['sections'][$section_key]['fields'][$field_key]['default'] = $layout_defaults[$field['id']];
+            }
+        }
+
+    }
+}

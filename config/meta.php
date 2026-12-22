@@ -9,22 +9,61 @@ defined( 'ABSPATH' ) or die('Go eat veggies!');
  */
 $plan_options = [];
 
-// Get's the plans
-if( isset($_GET['post']) && is_numeric($_GET['post']) ) {
+// Get's the plans of the review that is edited (or saved)
+$plan_post_id = isset($_GET['post']) && is_numeric($_GET['post']) ? intval($_GET['post']) : ( isset($_POST['post_ID']) && is_numeric($_POST['post_ID']) ? intval($_POST['post_ID']) : 0 );
 
-    $plans = get_post_meta( intval($_GET['post']), 'plans', true );
+if( $plan_post_id ) {
+
+    $plans = get_post_meta( $plan_post_id, 'plans', true );
 
     if( is_array($plans) ) {
 
-        $plans = array_filter($plans);
+        foreach( array_filter($plans) as $plan ) {
 
-        foreach( $plans as $plan ) {
-            $key = sanitize_key($plan['name']);
-            $plan_options[$key] = $plan['name'];
+            if( ! isset($plan['name']) || ! $plan['name'] ) {
+                continue;
+            }
+
+            $plan_options[sanitize_key($plan['name'])] = $plan['name'];
         }
 
     }
 
+}
+
+/**
+ * Returns the choices for a checkbox or select field from a comma separated list of values.
+ * Values may contain a key, separated by a colon, such as key:Label. This equals the parsing in the Tables component.
+ *
+ * @param array $item The property or attribute from the options
+ * @return array The choices
+ */
+if( ! function_exists('wfr_get_field_choices') ) {
+    function wfr_get_field_choices( $item ) {
+
+        $choices = [];
+
+        if( ! isset($item['type'], $item['values']) || ! in_array($item['type'], ['checkbox', 'select']) || ! $item['values'] ) {
+            return $choices;
+        }
+
+        foreach( array_filter( explode(',', $item['values']) ) as $choice ) {
+
+            $identifier = sanitize_key($choice);
+
+            if( strpos($choice, ':') ) {
+                $divide     = explode(':', $choice, 2);
+                $identifier = sanitize_text_field($divide[0]);
+                $choice     = $divide[1];
+            }
+
+            $choices[$identifier] = $item['type'] == 'checkbox' ? ['label' => trim( sanitize_text_field($choice) )] : trim( sanitize_text_field($choice) );
+
+        }
+
+        return $choices;
+
+    }
 }
 
 /**
@@ -44,13 +83,18 @@ if( $theme_options['rating_calculation'] === 'automatic' && $theme_options['rati
 } 
 
 // Flexible criteria properties
-if( $theme_options['rating_criteria'] ) {
-    foreach( $theme_options['rating_criteria'] as $key => $criteria ) {
-        $key                = isset($criteria['key']) && $criteria['key'] ? sanitize_key($criteria['key']) : sanitize_key($criteria['name']);
-        $criteria_keys[]    = $key . '_attributes';
+$criteria_attributes = [];
+
+if( is_array($theme_options['rating_criteria']) && $theme_options['rating_criteria'] ) {
+    $criteria_keys = [];
+
+    foreach( $theme_options['rating_criteria'] as $criteria ) {
+        if( wfr_get_item_key($criteria) ) {
+            $criteria_keys[] = wfr_get_item_key($criteria) . '_attributes';
+        }
     }
 
-    $criteria_attributes = wf_get_data('options', $criteria_keys);
+    $criteria_attributes = $criteria_keys ? wf_get_data('options', $criteria_keys) : [];
 }
 
 /**
@@ -81,7 +125,7 @@ $review_meta  = [
                             ? __('The overall rating. Automatically calculated when visitors leave a rating as defined in the Theme Settings, ', 'wfr') 
                             : __('The overall rating. Automatically calculated if automatic calculation is turned on in the Theme Settings.', 'wfr'),
                         'min'           => 0,
-                        'max'           => $theme_options['rating_maximum'] ? $theme_options['rating_maximum'] : 5,
+                        'max'           => wfr_get_rating_maximum(),
                         'step'          => 0.1,
                         'type'          => 'input',                                        
                         'subtype'       => 'number'                                        
@@ -92,7 +136,7 @@ $review_meta  = [
                             'title'         => __('Visitor Rating', 'wfr'),
                             'description'   => __('The average rating from visitors. This is calculated when visitors leave ratings at this review.', 'wfr'),
                             'min'           => 0,
-                            'max'           => $theme_options['rating_maximum'] ? $theme_options['rating_maximum'] : 5,
+                            'max'           => wfr_get_rating_maximum(),
                             'step'          => 0.1,
                             'readonly'      => true,
                             'type'          => 'input',                                        
@@ -107,7 +151,7 @@ $review_meta  = [
                             'single'        => true,          
                             'style'         => 'switcher switcher-disable',
                             'options'       => [
-                                'disable' => ['label' => __('Disable automatic calculation.')]
+                                'disable' => ['label' => __('Disable automatic calculation.', 'wfr')]
                             ]           
                     ],                                                                  
                     'summary' => [
@@ -375,14 +419,14 @@ if( ! $theme_options['rating_visitors'] ) {
     unset($review_meta['fields']['sections']['general']['fields']['visitors_rating']);
 }
 
-if( ! $theme_options['rating_calculation'] === 'automatic' ) {
+if( $theme_options['rating_calculation'] !== 'automatic' ) {
     unset($review_meta['fields']['sections']['general']['fields']['disable_calculation']);   
 }
 
 /**
  * Based upon what top level review criteria are added, we add additional settings. Hence, we can add dynamic fields
  */
-if( $theme_options['rating_criteria'] ) {
+if( is_array($theme_options['rating_criteria']) && $theme_options['rating_criteria'] ) {
 
     // Add our fields for adding
     foreach( $theme_options['rating_criteria'] as $key => $criteria ) {
@@ -392,7 +436,7 @@ if( $theme_options['rating_criteria'] ) {
             continue;
         }
 
-        $key            = isset($criteria['key']) && $criteria['key'] ? sanitize_key($criteria['key']) : sanitize_key($criteria['name']);
+        $key            = wfr_get_item_key($criteria);
         $ratingFields   = [];
 
         /**
@@ -405,7 +449,7 @@ if( $theme_options['rating_criteria'] ) {
             'title'         => sprintf( __('Rating for %s', 'wfr'), $criteria['name']),
             'description'   => $theme_options['rating_calculation'] === 'visitors' ? __('The rating for this criteria. This will be automatically filled when visitors leave a rating, because Rating Calculation is set to Visitors in the Theme Settings, ', 'wfr') : __('The rating for this criteria.', 'wfr'),
             'min'           => 0,
-            'max'           => $theme_options['rating_maximum'] ? $theme_options['rating_maximum'] : 5,
+            'max'           => wfr_get_rating_maximum(),
             'step'          => 0.1,
             'type'          => 'input',                                        
             'subtype'       => 'number'                                        
@@ -418,7 +462,7 @@ if( $theme_options['rating_criteria'] ) {
                 'title'         => sprintf( __('Average Visitor Rating for %s', 'wfr'), $criteria['name']),
                 'description'   => __('The average rating from visitors for this Criteria. This is calculated when visitors leave ratings at this review.', 'wfr'),
                 'min'           => 0,
-                'max'           => $theme_options['rating_maximum'] ? $theme_options['rating_maximum'] : 5,
+                'max'           => wfr_get_rating_maximum(),
                 'step'          => 0.1,
                 'readonly'      => true,
                 'type'          => 'input',                                        
@@ -427,39 +471,17 @@ if( $theme_options['rating_criteria'] ) {
         }        
 
         // Now, add the different fields according to our settings
-        if( $criteria_attributes[$key . '_attributes'] ) {
+        if( isset($criteria_attributes[$key . '_attributes']) && is_array($criteria_attributes[$key . '_attributes']) ) {
 
             foreach( $criteria_attributes[$key . '_attributes'] as $attribute ) {
 
                 // Name and type should be defined
-                if( ! $attribute['name'] ) {
+                if( empty($attribute['name']) || empty($attribute['type']) ) {
                     continue;
                 }
 
-                if( ! $attribute['type'] ) {
-                    continue;
-                } 
-
-                $choices = [];
-                $id      = isset($attribute['key']) && $attribute['key'] ? sanitize_key($attribute['key']) : sanitize_key($attribute['name']) . '_' . $key . '_attribute';
-
-                if( in_array($attribute['type'], ['checkbox', 'select']) && $attribute['values'] ) {
-                    $values = array_filter( explode(',', $attribute['values']) );
-                    
-                    foreach( $values as $choice ) {
-
-                        $identifier     = sanitize_key($choice);
-
-                        if( strpos($choice, ':') ) {
-                            $divide     = explode(':', $choice);
-                            $identifier = sanitize_text_field($divide[0]);
-                            $choice     = $divide[1];
-                        }
-
-                        $choices[$identifier] = $attribute['type'] == 'checkbox' ? ['label' => trim( sanitize_text_field($choice) )] : trim( sanitize_text_field($choice) );
-
-                    }
-                }
+                $choices = wfr_get_field_choices($attribute);
+                $id      = wfr_get_item_key($attribute, '_' . $key . '_attribute');
 
                 if( isset($attribute['repeat']) && $attribute['repeat'] ) {
                     $ratingFields[] = [
@@ -538,34 +560,19 @@ if( $theme_options['rating_criteria'] ) {
 /**
  * Dynamic property fields for a review
  */
-if( $theme_options['properties'] ) {
+if( is_array($theme_options['properties']) && $theme_options['properties'] ) {
 
     $propertyFields = [];
 
     foreach( $theme_options['properties'] as $property ) {
         
         // Name and type should be defined
-        if( ! $property['name'] ) {
+        if( empty($property['name']) || empty($property['type']) ) {
             continue;
         }
 
-        if( ! $property['type'] ) {
-            continue;
-        }        
-
-        $choices = [];
-        $id      = isset($property['key']) && $property['key'] ? sanitize_key($property['key']) : sanitize_key($property['name']) . '_property';
-
-        if( in_array($property['type'], ['checkbox', 'select']) && $property['values'] ) {
-                      
-            $values = array_filter( explode(',', $property['values']) );
-
-                    
-            foreach( $values as $key => $choice ) {
-                $key           = sanitize_key($choice);
-                $choices[$key] = $property['type'] == 'checkbox' ? ['label' => trim( sanitize_text_field($choice) )] : trim( sanitize_text_field($choice) );
-            }
-        }
+        $choices = wfr_get_field_choices($property);
+        $id      = wfr_get_item_key($property, '_property');
 
         if( isset($property['repeat']) && $property['repeat'] ) {
             $propertyFields[] = [

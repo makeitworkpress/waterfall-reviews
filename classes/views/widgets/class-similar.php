@@ -116,61 +116,91 @@ class Similar extends WP_Widget {
 			return;
 		}
 
-		// Default properties
-		$instance['post_properties']['content_atoms'] = $instance['excerpt'] ? ['content' => ['atom' => 'content', 'properties' => ['type' => 'excerpt']]] : [];
-		$instance['post_properties']['header_atoms']  = [
-			'title' 		=> ['atom' => 'title', 
-			'properties' 	=> ['attributes' => ['itemprop' => 'name headline', 'class' => 'entry-title'], 'tag' => 'h4', 'link' => 'post']]
-		];
-		$instance['post_properties']['image'] 				= [
-			'enlarge' 	=> $instance['enlarge'],
-			'float'		=> 'none',
-			'lazyload'  => isset($this->options['optimize']['lazyLoad']) && $this->options['optimize']['lazyLoad'] ? true : false,
-			'link'		=> 'post',
-			'size'		=> 'medium'
-		];
-		$instance['post_properties']['grid'] 			= 'full';
-		$instance['post_properties']['grid'] 			= 'full';
-		
+		$instance = wp_parse_args( $instance, [
+			'button'		=> false,
+			'button_label'	=> '',
+			'enlarge'		=> false,
+			'excerpt'		=> false,
+			'featured'		=> 'standard',
+			'number'		=> 3,
+			'price'			=> false,
+			'price_button'	=> '',
+			'rating'		=> false,
+			'related'		=> false,
+			'summary'		=> false,
+			'title'			=> '',
+			'view'			=> 'grid'
+		] );
+
+		$number = intval($instance['number']) > 0 ? intval($instance['number']) : 3;
+
+		// The settings are converted into the parameters of the reviews component, which sanitizes them as its attributes
+		$params = Components\Reviews::settings_to_params( [
+			'button'		=> $instance['button'] ? $instance['button_label'] : '',
+			'excerpt'		=> $instance['excerpt'],
+			'featured'		=> $instance['featured'],
+			'grid'			=> 'full',
+			'image_enlarge'	=> $instance['enlarge'],
+			'image_float'	=> 'none',
+			'image_size'	=> 'medium',
+			'number'		=> $number,
+			'pagination'	=> true,
+			'price'			=> $instance['price'],
+			'price_button'	=> $instance['price_button'],
+			'rating'		=> $instance['rating'],
+			'summary'		=> $instance['summary'],
+			'title'			=> 'h4',
+			'view'			=> $instance['view']
+		] );
+
 		// Query Properties
-		$instance['query_args']['post__not_in']  		= [$post->ID];
-		$instance['query_args']['posts_per_page'] 		= $instance['number'];	
+		$params['query_args']['post__not_in']  		= [$post->ID];
 
 		// Widgets do not use schema
-		$instance['schema']								= false;
+		$params['schema']							= false;
 
 		// Set-ups related reviews.
 		if( $instance['related'] ) {
 
-			if( function_exists('ep_find_related') ) {
-				$instance['query_args']['post__in']      = ep_find_related( $post->ID, $instance['number'] );
-				$instance['query_args']['ep_integrate']  = true;
-			} else {
-				$taxonomies 							= get_post_taxonomies( $post );
-				$instance['query_args']['post__in'] 		= [];
+			$related = function_exists('ep_find_related') ? ep_find_related( $post->ID, $number ) : [];
 
-				if( $taxonomies ) {
-					foreach( $taxonomies as $taxonomy ) {
-						$terms 							= get_the_terms( $post->ID, $taxonomy );
-						if( $terms ) {
-							$termIDs 					= [];
-							foreach( $terms as $term ) {
-								$termIDs[] 				= $term->term_id;   
-							}
-							$query['tax_query'][] 		= [
-								'taxonomy'  => $taxonomy,
-								'terms'     => $termIDs
-							];
-						}
+			if( $related ) {
+				// The post__not_in argument is ignored when post__in is set, so the current review is removed here
+				$related = array_values( array_diff( wfr_parse_id_list( wp_list_pluck( $related, 'ID' ) ), [$post->ID] ) );
+			}
+
+			if( $related ) {
+				$params['query_args']['post__in']      = $related;
+				$params['query_args']['ep_integrate']  = true;
+			} else {
+				// Related reviews share one of the terms of this review
+				$tax_query = [];
+
+				foreach( get_object_taxonomies( 'reviews' ) as $taxonomy ) {
+					$terms = get_the_terms( $post->ID, $taxonomy );
+					if( $terms && ! is_wp_error($terms) ) {
+						$tax_query[] = [
+							'taxonomy'  => $taxonomy,
+							'terms'     => wp_list_pluck( $terms, 'term_id' )
+						];
 					}
 				}
-			} 
+
+				// Without terms, there are no related reviews
+				if( ! $tax_query ) {
+					return;
+				}
+
+				$tax_query['relation']					= 'OR';
+				$params['query_args']['tax_query'] 	= $tax_query;
+			}
 
 		// Displays similar reviews. Returns nothing if there are no similar widgets to show.
 		} else {
-			$similar = get_post_meta($post->ID, 'similar', true);
+			// The post__not_in argument is ignored when post__in is set, so the current review is removed here
+			$similar = array_values( array_diff( wfr_parse_id_list( get_post_meta($post->ID, 'similar', true) ), [$post->ID] ) );
 			if( $similar  ) {
-				$instance['query_args']['post__in']		= $similar;
+				$params['query_args']['post__in']		= $similar;
 			} else {
 				return;
 			}
@@ -180,7 +210,7 @@ class Similar extends WP_Widget {
         
 	$this->title_display( $args, $instance );
 
-    $reviews = new Components\Reviews( $instance );
+    $reviews = new Components\Reviews( $params );
     $reviews->render();
         
     echo $args['after_widget'];

@@ -1,8 +1,9 @@
 {
   "license": "GPL-3.0",
-  "name": "Waterfall-Reviews",
+  "name": "waterfall-reviews",
+  "private": true,
   "version": "1.0.0",
-  "author": "Michiel Tramper",
+  "author": "Make it WorkPress",
   "description": "The Waterfall Reviews plugin turns your Waterfall WordPress theme into a killer-review site.",
   "devDependencies": {
     "@types/randomcolor": "^0.5.9",
@@ -18,6 +19,6 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://gitlab.com/makeitworkpress/waterfall-reviews.git"
+    "url": "https://github.com/makeitworkpress/waterfall-reviews.git"
   }
 }
