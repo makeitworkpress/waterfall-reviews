@@ -136,14 +136,14 @@ $options = [
                         'remove'        => __('Remove Criteria', 'wfr'),
                         'fields'        => [
                             [
-                                'class'         => 'regular-text wfr-key-field',
+                                'class'         => 'wfr-key-field',
                                 'columns'       => 'fourth',
                                 'id'            => 'name',
                                 'title'         => __('Criteria Name', 'wfr'),
                                 'type'          => 'input'
                             ],
                             [
-                                'class'         => 'regular-text wfr-key-target',
+                                'class'         => 'wfr-key-target',
                                 'columns'       => 'fourth',
                                 'id'            => 'key',
                                 'title'         => __('Unique Criteria Key', 'wfr'),
@@ -186,7 +186,7 @@ $options = [
                         'remove'        => __('Remove Property', 'wfr'),
                         'fields'        => [
                             [
-                                'class'         => 'regular-text wfr-key-field',
+                                'class'         => 'wfr-key-field',
                                 'columns'       => 'fifth',
                                 'id'            => 'name',
                                 'title'         => __('Unique Property Name', 'wfr'),
@@ -194,7 +194,7 @@ $options = [
                                 'type'          => 'input'                                        
                             ], 
                             [
-                                'class'         => 'regular-text wfr-key-target wfr-property-option',
+                                'class'         => 'wfr-key-target wfr-property-option',
                                 'columns'       => 'fifth',
                                 'id'            => 'key',
                                 'title'         => __('Unique Property Key', 'wfr'),
@@ -289,7 +289,7 @@ if( isset($theme_options['rating_criteria']) && $theme_options['rating_criteria'
             'remove'        => __('Remove Attribute', 'wfr'),
             'fields'        => [              
                 [
-                    'class'         => 'regular-text wfr-key-field',
+                    'class'         => 'wfr-key-field',
                     'columns'       => 'fifth',
                     'id'            => 'name',
                     'title'         => __('Attribute Name', 'wfr'),
@@ -297,7 +297,7 @@ if( isset($theme_options['rating_criteria']) && $theme_options['rating_criteria'
                     'type'          => 'input'                                        
                 ],
                 [
-                    'class'         => 'regular-text wfr-key-target wfr-criteria-option wfr-criteria-' . $key,
+                    'class'         => 'wfr-key-target wfr-criteria-option wfr-criteria-' . $key,
                     'columns'       => 'fifth',
                     'id'            => 'key',
                     'title'         => __('Unique Attribute Key', 'wfr'),

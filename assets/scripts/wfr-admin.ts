@@ -10,12 +10,25 @@ interface PlanOption {
 }
 
 /**
+ * Returns the input of a field. Custom field classes are added to the field wrapper, so the input is looked up within it.
+ *
+ * @param element The field wrapper or the input itself.
+ */
+function getInput(element: Element | null): HTMLInputElement | null {
+    if (!element) {
+        return null;
+    }
+
+    return element instanceof HTMLInputElement ? element : element.querySelector<HTMLInputElement>('input');
+}
+
+/**
  * Sanitizes a string to a key, similar to the WordPress `sanitize_key` function.
  *
  * @param value  The value that needs to be turned into a key.
- * @param target The target input field that needs a sanitized key.
+ * @param target The field wrapper of the target that needs a sanitized key, which indicates the context of the key.
  */
-function sanitizeKey(value: string, target: HTMLElement | null): string {
+function sanitizeKey(value: string, target: Element | null): string {
     let context = '';
 
     if (target) {
@@ -24,8 +37,13 @@ function sanitizeKey(value: string, target: HTMLElement | null): string {
         }
 
         if (target.classList.contains('wfr-criteria-option')) {
-            const criteria = target.classList[3].replace('wfr-criteria-', '_');
-            context = `${criteria}_attribute`;
+            const criteria = Array.from(target.classList).find(
+                (name) => name.startsWith('wfr-criteria-') && name !== 'wfr-criteria-option',
+            );
+
+            if (criteria) {
+                context = `${criteria.replace('wfr-criteria-', '_')}_attribute`;
+            }
         }
     }
 
@@ -34,14 +52,15 @@ function sanitizeKey(value: string, target: HTMLElement | null): string {
 
 /**
  * Sets the sanitized key for a field, unless the target already has a value.
+ *
+ * @param fieldName The input of the field from which the key is derived.
  */
 function fillKeyTarget(fieldName: HTMLInputElement): void {
-    const target = fieldName
-        .closest('.wpcf-repeatable-fields')
-        ?.querySelector<HTMLInputElement>('.wfr-key-target');
+    const target = fieldName.closest('.wpcf-repeatable-fields')?.querySelector('.wfr-key-target') ?? null;
+    const targetInput = getInput(target);
 
-    if (fieldName.value && target && !target.value) {
-        target.value = sanitizeKey(fieldName.value, target);
+    if (fieldName.value && targetInput && !targetInput.value) {
+        targetInput.value = sanitizeKey(fieldName.value, target);
     }
 }
 
@@ -189,18 +208,20 @@ function calculateAutomaticRating(): void {
 
 ready(() => {
     // Loop through all our fields and set keys if not set already.
-    document
-        .querySelectorAll<HTMLInputElement>('#waterfall_options .wfr-key-field')
-        .forEach((fieldName) => fillKeyTarget(fieldName));
-
-    // Listen to change events for new fields.
-    document.addEventListener('change', (event) => {
-        const fieldName = (event.target as HTMLElement | null)?.closest<HTMLInputElement>(
-            '.wfr-key-field',
-        );
+    document.querySelectorAll('#waterfall_options .wfr-key-field').forEach((field) => {
+        const fieldName = getInput(field);
 
         if (fieldName) {
             fillKeyTarget(fieldName);
+        }
+    });
+
+    // Listen to change events for new fields.
+    document.addEventListener('change', (event) => {
+        const input = event.target;
+
+        if (input instanceof HTMLInputElement && input.closest('.wfr-key-field')) {
+            fillKeyTarget(input);
         }
     });
 
