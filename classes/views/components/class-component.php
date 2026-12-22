@@ -148,7 +148,7 @@ abstract class Component {
     /**
      * The parts of the block of this component that can be styled in the block editor, such as the title or button of the items
      * in a list. Each part has a label, a css selector within the block and the styles it supports: color, background, typography
-     * (including alignment), border and spacing (padding and margin). See Views\Part_Styles.
+     * (including alignment), border and spacing (padding and margin). See MakeitWorkPress\WP_Components\Parts of the Waterfall theme.
      *
      * @return array The parts, as key => ['label' => '', 'selector' => '', 'supports' => [], 'variables' => [], 'properties' => []]
      */

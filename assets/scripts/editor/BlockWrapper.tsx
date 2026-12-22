@@ -2,7 +2,15 @@
  * BlockWrapper - Wraps block content with the WordPress block props, as in WP Components.
  * This enables the block supports (such as spacing and alignment) in the editor.
  */
-import PartStyles from './PartStyles';
+/**
+ * The Part Styles panel of WP Components (window.wpcEditor.PartStyles), which shows the parts of the block that are added to
+ * window.wpcParts by Views\Blocks. Not shown with older versions of the Waterfall theme, which do not have the panel.
+ */
+function PartStyles() {
+    const Panel = (window as any).wpcEditor?.PartStyles;
+
+    return Panel ? <Panel /> : null;
+}
 
 const { useBlockProps } = wp.blockEditor;
 

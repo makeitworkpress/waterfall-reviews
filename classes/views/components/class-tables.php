@@ -244,6 +244,9 @@ class Tables extends Component {
 
             $reviews = get_posts($this->params['query']);
 
+            // Loads the posts and their meta in a few queries, instead of several queries for each review
+            _prime_post_caches( array_map( function($review) { return is_object($review) ? (int) $review->ID : (int) $review; }, (array) $reviews ), false, true );
+
             // Password protected reviews are not displayed unless the password is entered
             $reviews = array_filter( (array) $reviews, function($review) {
                 return self::can_display_review( is_object($review) ? $review->ID : $review );

@@ -11,7 +11,6 @@ export interface ChartGroup extends Option {
 }
 
 export interface BlocksData {
-    parts: Option[];
     attributes: Option[];
     chartGroups: ChartGroup[];
     columns: Option[];

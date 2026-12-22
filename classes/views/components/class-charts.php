@@ -396,6 +396,9 @@ class Charts extends Component {
             return $data;
         }
 
+        // Loads the reviews and their meta in a few queries, instead of several queries for each review
+        _prime_post_caches( array_map('intval', $reviews), false, true );
+
         $weighted = $this->params['weight'] && in_array($metakey, $this->weighted);
 
         // Retrieve the specific data per review

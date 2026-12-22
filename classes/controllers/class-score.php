@@ -215,7 +215,10 @@ class Score extends Base {
         $criteria   = $this->criteria();
         $keys       = array_merge( ['' => 'rating'], array_combine( array_keys($criteria), array_map(function($key) { return 'rating_' . $key; }, array_keys($criteria)) ) );
         $totals     = array_fill_keys( array_keys($keys), [0, 0] ); // The sum and count for each rating
-        $comments   = get_comments( ['fields' => 'ids', 'post_id' => $post_id, 'status' => 'approve', 'number' => 0, 'update_comment_meta_cache' => true] );
+        $comments   = get_comments( ['fields' => 'ids', 'post_id' => $post_id, 'status' => 'approve', 'number' => 0] );
+
+        // Comments queried as ids do not load their meta, so the ratings of all comments are loaded in one query
+        update_meta_cache( 'comment', $comments );
 
         foreach( $comments as $comment_id ) {
 

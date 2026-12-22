@@ -168,7 +168,7 @@ Under *Part Styles*, every block has styles for its parts, such as the title, te
 | `wfr/summary` | Summary, Advantages and Disadvantages, Columns, Titles, Advantages, Disadvantages, Advantages Icons, Disadvantages Icons |
 | `wfr/tables` | Form Labels, Form Fields, Tabs, Tabs on Hover, Active Tab, Table, Headers, Review Titles, Group Labels, Cells, Rating, Prices |
 
-The chart is drawn in a canvas, so the colors and font of *Chart Bars* and *Chart Text* are set as css custom properties, which the chart script reads. The parts of a block are defined by `Component::get_parts()`, with a css selector and the styles they support. The styles are stored in the `styles` attribute of the block, as `part => [style => value]`, and `Views\Part_Styles` turns them into css for a class that is unique for these styles (`wfr-parts-{hash}`). This css is printed in the head of block themes or in the footer of other themes, and included in the previews of the block editor. Values are validated: colors and gradients have a strict format, and other values are checked with `safecss_filter_attr()`.
+The chart is drawn in a canvas, so the colors and font of *Chart Bars* and *Chart Text* are set as css custom properties, which the chart script reads. The parts of a block are defined by `Component::get_parts()`, with a css selector and the styles they support. The styles are stored in the `styles` attribute of the block, as `part => [style => value]`, and the Part Styles of WP Components (part of the Waterfall theme, version 4.0 and higher) turn them into css for a class that is unique for these styles (`wpc-parts-{hash}`). This css is printed in the head of block themes or in the footer of other themes, and included in the previews of the block editor. Values are validated: colors and gradients have a strict format, and other values are checked with `safecss_filter_attr()`.
 
 The `style` attribute of blocks holds the block supports of WordPress, so the display style of the rating is the `display_style` attribute in blocks (`Component::BLOCK_ALIASES`). Blocks saved with a `style` such as `bars` keep working, and are converted when they are edited. Shortcodes, widgets and Elementor widgets still use `style`.
 
@@ -446,6 +446,12 @@ npm run watch        # rebuilds on change, unminified with source maps
 npm run type-check   # tsc --noEmit (esbuild does not type-check)
 ```
 
+The tests cover the calculation of ratings. They run against a local WordPress installation with Waterfall and this plugin active, and remove the data they create:
+
+```sh
+php tests/run.php /path/to/wp-load.php example.local   # the host of the (main) site, required for a multisite
+```
+
 The build creates:
 
 - `assets/css/waterfall-reviews.min.css` from `assets/less/waterfall-reviews.less`.
@@ -497,6 +503,7 @@ More documentation is available in the [wiki](https://github.com/makeitworkpress
 - Block templates for single reviews and the review archives in block themes, such as Waterfall with its block theme enabled. See [Block themes](#block-themes). The `wfr/reviews` block and the reviews component support `inherit`, which displays the reviews of the main query on review archives. Adds the `wfr_block_templates` filter.
 - Gutenberg blocks and Elementor widgets for all components, which share one attribute schema with the shortcodes.
 - Security: escaped templates, chart data limited to selectable meta keys, and private, draft and password protected reviews are no longer exposed through blocks, shortcodes, widgets or AJAX actions.
+- Part Styles use those of WP Components (Waterfall 4.0 and higher), and their css classes are `wpc-parts-{hash}`. Charts, comparison tables and comment ratings load the data of all reviews in a few queries, instead of several queries per review.
 - Fixes for the score calculation, pagination and sorting of filtered reviews, prices, similar reviews, the customizer preview and the translations folder. The reviews shortcode supports `height`.
 - Price, visitor ratings and criteria ratings are available in the REST API.
 - Views and components read the customizer values through `wfr_parse_layout()` and `wfr_get_layout()`, which include the defaults. In the customizer preview, the values are reloaded on `wp_loaded`, so settings that change the query are previewed as well.
