@@ -27,8 +27,14 @@ class Prices extends Component {
      */
     public static function get_parts() {
         return [
-            'best-price-size'           => ['label' => __('Best Price Size', 'wfr'), 'type' => 'font-size']
-        ];
+            'prices'        => self::part( __('Prices', 'wfr'), '.wfr-price', self::PART_BOX ),
+            'best'          => self::part( __('Best Price', 'wfr'), '.wfr-best-price', self::PART_BUTTON ),
+            'names'         => self::part( __('Names', 'wfr'), '.wfr-price-name', self::PART_TEXT ),
+            'values'        => self::part( __('Values', 'wfr'), '.wfr-price-value', self::PART_TEXT ),
+            'numbers'       => self::part( __('Numbers', 'wfr'), '.wfr-price-number', self::PART_TEXT ),
+            'currency'      => self::part( __('Currency', 'wfr'), '.wfr-price-currency', self::PART_TEXT ),
+            'prefix-unit'   => self::part( __('Prefix and Unit', 'wfr'), '.wfr-price-prefix, .wfr-price-unit', self::PART_TEXT )
+        ] + self::button_parts( 'button', __('Buttons', 'wfr'), '.wfr-price .atom-button' );
     }
 
     /**

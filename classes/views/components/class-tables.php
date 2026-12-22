@@ -26,6 +26,28 @@ class Tables extends Component {
     private $fields = [];
 
     /**
+     * The parts of the block that can be styled, see Component::get_parts()
+     *
+     * @return array The parts
+     */
+    public static function get_parts() {
+        return [
+            'form-labels'   => self::part( __('Form Labels', 'wfr'), '.wfr-tables-form label', self::PART_TEXT ),
+            'form-fields'   => self::part( __('Form Fields', 'wfr'), '.wfr-tables-form select, .wfr-tables-form input', self::PART_BUTTON ),
+            'tabs'          => self::part( __('Tabs', 'wfr'), '.atom-tabs-navigation .atom-tab', self::PART_BUTTON ),
+            'tabs-hover'    => self::part( __('Tabs on Hover', 'wfr'), '.atom-tabs-navigation .atom-tab:hover', ['color', 'background', 'border'] ),
+            'tab-active'    => self::part( __('Active Tab', 'wfr'), '.atom-tabs-navigation .atom-tab.active', ['color', 'background', 'border'] ),
+            'table'         => self::part( __('Table', 'wfr'), '.wfr-tables-table, .wfr-tables-table th, .wfr-tables-table td', ['background', 'border'] ),
+            'headers'       => self::part( __('Headers', 'wfr'), '.wfr-tables-table th', ['color', 'background', 'typography', 'spacing'] ),
+            'review-titles' => self::part( __('Review Titles', 'wfr'), '.wfr-tables-review h4, .wfr-tables-review h4 a', self::PART_TEXT ),
+            'group-labels'  => self::part( __('Group Labels', 'wfr'), '.wfr-tables-table th.wfr-tables-group-label', ['color', 'background', 'typography', 'spacing'] ),
+            'cells'         => self::part( __('Cells', 'wfr'), '.wfr-tables-table td', ['color', 'background', 'typography', 'spacing'] ),
+            'rating'        => self::part( __('Rating', 'wfr'), '.wfr-rating-display .fa, .wfr-rating-display strong', self::PART_TEXT ),
+            'prices'        => self::part( __('Prices', 'wfr'), '.wfr-price', self::PART_TEXT )
+        ];
+    }
+
+    /**
      * The attributes for blocks and widgets
      *
      * @return array

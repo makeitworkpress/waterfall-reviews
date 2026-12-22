@@ -9,7 +9,7 @@ msgstr ""
 "Project-Id-Version: waterfall-reviews\n"
 "Report-Msgid-Bugs-To: https://github.com/makeitworkpress/waterfall-reviews/"
 "issues\n"
-"POT-Creation-Date: 2026-12-22 14:22+0100\n"
+"POT-Creation-Date: 2026-12-22 15:53+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -80,46 +80,46 @@ msgstr ""
 msgid "Waterfall Reviews"
 msgstr ""
 
-#: classes/views/class-blocks.php:317
-#: classes/views/components/class-charts.php:163
-#: classes/views/components/class-tables.php:294
+#: classes/views/class-blocks.php:276
+#: classes/views/components/class-charts.php:181
+#: classes/views/components/class-tables.php:316
 #: classes/views/elementor/class-tables.php:84 config/meta.php:118
 msgid "General"
 msgstr ""
 
-#: classes/views/class-blocks.php:317
-#: classes/views/components/class-charts.php:185
-#: classes/views/components/class-tables.php:294
+#: classes/views/class-blocks.php:276
+#: classes/views/components/class-charts.php:203
+#: classes/views/components/class-tables.php:316
 #: classes/views/elementor/class-tables.php:84 config/meta.php:641
 #: config/options.php:183
 msgid "Properties"
 msgstr ""
 
 #: classes/views/class-shortcodes.php:48
-#: classes/views/components/class-charts.php:104
+#: classes/views/components/class-charts.php:122
 msgid "Normal Values"
 msgstr ""
 
 #: classes/views/class-shortcodes.php:50
-#: classes/views/components/class-charts.php:105
+#: classes/views/components/class-charts.php:123
 msgid "Select data"
 msgstr ""
 
 #: classes/views/class-shortcodes.php:51
-#: classes/views/components/class-charts.php:107
+#: classes/views/components/class-charts.php:125
 msgid "Price Weighted Values"
 msgstr ""
 
 #: classes/views/class-shortcodes.php:120
-#: classes/views/components/class-tables.php:60
-#: classes/views/components/class-tables.php:83
+#: classes/views/components/class-tables.php:82
+#: classes/views/components/class-tables.php:105
 msgid "Get"
 msgstr ""
 
 #: classes/views/class-single-reviews.php:463
-#: classes/views/components/class-charts.php:175
-#: classes/views/components/class-charts.php:179
-#: classes/views/components/class-tables.php:320
+#: classes/views/components/class-charts.php:193
+#: classes/views/components/class-charts.php:197
+#: classes/views/components/class-tables.php:342
 #: classes/views/elementor/class-rating.php:43 config/meta.php:123
 msgid "Overall Rating"
 msgstr ""
@@ -153,99 +153,305 @@ msgstr ""
 msgid "Review Tag Archive"
 msgstr ""
 
-#: classes/views/components/class-charts.php:101
+#: classes/views/components/class-charts.php:43
+#: classes/views/components/class-filter.php:30
+msgid "Labels"
+msgstr ""
+
+#: classes/views/components/class-charts.php:44
+#: classes/views/elementor/class-charts.php:70
+msgid "Data Selector"
+msgstr ""
+
+#: classes/views/components/class-charts.php:45
+#: classes/views/components/class-component.php:210
+#: classes/views/components/class-prices.php:37
+msgid "Buttons"
+msgstr ""
+
+#: classes/views/components/class-charts.php:46
+msgid "Active Button"
+msgstr ""
+
+#: classes/views/components/class-charts.php:47
+msgid "Chart Background"
+msgstr ""
+
+#: classes/views/components/class-charts.php:49
+msgid "Chart Bars"
+msgstr ""
+
+#: classes/views/components/class-charts.php:50
+msgid "Chart Text"
+msgstr ""
+
+#: classes/views/components/class-charts.php:119
 msgid "Select data to compare in a chart"
 msgstr ""
 
-#: classes/views/components/class-charts.php:165
-#: classes/views/components/class-charts.php:169
-#: classes/views/components/class-filter.php:79
-#: classes/views/components/class-tables.php:320 config/meta.php:276
+#: classes/views/components/class-charts.php:183
+#: classes/views/components/class-charts.php:187
+#: classes/views/components/class-filter.php:94
+#: classes/views/components/class-tables.php:342 config/meta.php:276
 #: config/meta.php:334
 msgid "Price"
 msgstr ""
 
-#: classes/views/components/class-charts.php:173
-#: classes/views/components/class-filter.php:81
+#: classes/views/components/class-charts.php:191
+#: classes/views/components/class-filter.php:96
+#: classes/views/components/class-reviews.php:43
+#: classes/views/components/class-tables.php:45
 #: classes/views/elementor/class-rating.php:38
 msgid "Rating"
 msgstr ""
 
-#: classes/views/components/class-filter.php:76
+#: classes/views/components/class-component.php:194
+#, php-format
+msgid "%s on Hover"
+msgstr ""
+
+#: classes/views/components/class-component.php:205
+msgid "Items"
+msgstr ""
+
+#: classes/views/components/class-component.php:206
+msgid "Images"
+msgstr ""
+
+#: classes/views/components/class-component.php:207
+#: classes/views/components/class-summary.php:32
+msgid "Titles"
+msgstr ""
+
+#: classes/views/components/class-component.php:208
+msgid "Titles on Hover"
+msgstr ""
+
+#: classes/views/components/class-component.php:209
+msgid "Text"
+msgstr ""
+
+#: classes/views/components/class-component.php:211
+msgid "Pagination"
+msgstr ""
+
+#: classes/views/components/class-component.php:212
+msgid "Current Page"
+msgstr ""
+
+#: classes/views/components/class-filter.php:29
+msgid "Fields"
+msgstr ""
+
+#: classes/views/components/class-filter.php:31
+msgid "Inputs"
+msgstr ""
+
+#: classes/views/components/class-filter.php:32
+msgid "Rating Slider"
+msgstr ""
+
+#: classes/views/components/class-filter.php:33
+msgid "Rating Value"
+msgstr ""
+
+#: classes/views/components/class-filter.php:34 config/meta.php:301
+msgid "Button"
+msgstr ""
+
+#: classes/views/components/class-filter.php:91
 #: classes/views/elementor/class-filter.php:47
 msgid "Filter"
 msgstr ""
 
-#: classes/views/components/class-filter.php:84
+#: classes/views/components/class-filter.php:99
 msgid "Search for"
 msgstr ""
 
-#: classes/views/components/class-filter.php:87
+#: classes/views/components/class-filter.php:102
 msgid "Sort by"
 msgstr ""
 
-#: classes/views/components/class-filter.php:90 config/general.php:48
+#: classes/views/components/class-filter.php:105 config/general.php:48
 msgid "Category"
 msgstr ""
 
 #: classes/views/components/class-prices.php:30
-msgid "Best Price Size"
+#: classes/views/components/class-reviews.php:46
+#: classes/views/components/class-tables.php:46
+#: classes/views/elementor/class-prices.php:38 config/meta.php:233
+msgid "Prices"
+msgstr ""
+
+#: classes/views/components/class-prices.php:31 config/meta.php:259
+#: config/meta.php:308
+msgid "Best Price"
+msgstr ""
+
+#: classes/views/components/class-prices.php:32
+msgid "Names"
+msgstr ""
+
+#: classes/views/components/class-prices.php:33
+msgid "Values"
+msgstr ""
+
+#: classes/views/components/class-prices.php:34
+#: classes/views/elementor/class-rating.php:55 config/options.php:27
+msgid "Numbers"
+msgstr ""
+
+#: classes/views/components/class-prices.php:35
+msgid "Currency"
+msgstr ""
+
+#: classes/views/components/class-prices.php:36
+msgid "Prefix and Unit"
 msgstr ""
 
 #: classes/views/components/class-rating.php:40
-#: classes/views/components/class-reviews.php:43
-msgid "Rating Color"
+msgid "Rating Names"
 msgstr ""
 
 #: classes/views/components/class-rating.php:41
-msgid "Overall Rating Name Size"
+msgid "Overall Rating Name"
 msgstr ""
 
-#: classes/views/components/class-rating.php:101
+#: classes/views/components/class-rating.php:42
+msgid "Criteria and Visitor Rating Names"
+msgstr ""
+
+#: classes/views/components/class-rating.php:43
+msgid "Stars and Smileys"
+msgstr ""
+
+#: classes/views/components/class-rating.php:44
+msgid "Numbers and Percentages"
+msgstr ""
+
+#: classes/views/components/class-rating.php:45
+#: classes/views/elementor/class-rating.php:53 config/options.php:25
+msgid "Bars"
+msgstr ""
+
+#: classes/views/components/class-rating.php:46
+msgid "Bar Backgrounds"
+msgstr ""
+
+#: classes/views/components/class-rating.php:47
+#: classes/views/elementor/class-rating.php:54 config/options.php:26
+msgid "Circles"
+msgstr ""
+
+#: classes/views/components/class-rating.php:48
+msgid "Text Without Ratings"
+msgstr ""
+
+#: classes/views/components/class-rating.php:108
 msgid "No ratings have been found"
 msgstr ""
 
-#: classes/views/components/class-rating.php:148
+#: classes/views/components/class-rating.php:155
 msgid "Overall"
 msgstr ""
 
-#: classes/views/components/class-rating.php:158
+#: classes/views/components/class-rating.php:165
 msgid "User Rating"
 msgstr ""
 
 #: classes/views/components/class-reviews.php:44
-msgid "Price Size"
+msgid "Rating Bars"
 msgstr ""
 
-#: classes/views/components/class-reviews.php:230 functions/utilities.php:389
+#: classes/views/components/class-reviews.php:45
+#: classes/views/components/class-summary.php:29
+#: classes/views/elementor/class-summary.php:38
+msgid "Summary"
+msgstr ""
+
+#: classes/views/components/class-reviews.php:47
+msgid "Price Numbers"
+msgstr ""
+
+#: classes/views/components/class-reviews.php:48
+msgid "Price Buttons"
+msgstr ""
+
+#: classes/views/components/class-reviews.php:233 functions/utilities.php:389
 msgid "No reviews found."
 msgstr ""
 
-#: classes/views/components/class-summary.php:29
-msgid "Summary Size"
-msgstr ""
-
 #: classes/views/components/class-summary.php:30
-msgid "Advantages and Disadvantages Background"
+msgid "Advantages and Disadvantages"
 msgstr ""
 
 #: classes/views/components/class-summary.php:31
-msgid "Advantages and Disadvantages Titles Size"
+msgid "Columns"
 msgstr ""
 
-#: classes/views/components/class-summary.php:32 config/customizer.php:632
-msgid "Advantages Icon Color"
+#: classes/views/components/class-summary.php:33 config/customizer.php:117
+#: config/meta.php:175 functions/utilities.php:417
+msgid "Advantages"
 msgstr ""
 
-#: classes/views/components/class-summary.php:33 config/customizer.php:641
-msgid "Disadvantages Icon Color"
+#: classes/views/components/class-summary.php:34 config/customizer.php:125
+#: config/meta.php:191 functions/utilities.php:418
+msgid "Disadvantages"
 msgstr ""
 
-#: classes/views/components/class-tables.php:81
+#: classes/views/components/class-summary.php:35
+msgid "Advantages Icons"
+msgstr ""
+
+#: classes/views/components/class-summary.php:36
+msgid "Disadvantages Icons"
+msgstr ""
+
+#: classes/views/components/class-tables.php:35
+msgid "Form Labels"
+msgstr ""
+
+#: classes/views/components/class-tables.php:36
+msgid "Form Fields"
+msgstr ""
+
+#: classes/views/components/class-tables.php:37
+msgid "Tabs"
+msgstr ""
+
+#: classes/views/components/class-tables.php:38
+msgid "Tabs on Hover"
+msgstr ""
+
+#: classes/views/components/class-tables.php:39
+msgid "Active Tab"
+msgstr ""
+
+#: classes/views/components/class-tables.php:40
+msgid "Table"
+msgstr ""
+
+#: classes/views/components/class-tables.php:41
+msgid "Headers"
+msgstr ""
+
+#: classes/views/components/class-tables.php:42
+msgid "Review Titles"
+msgstr ""
+
+#: classes/views/components/class-tables.php:43
+msgid "Group Labels"
+msgstr ""
+
+#: classes/views/components/class-tables.php:44
+msgid "Cells"
+msgstr ""
+
+#: classes/views/components/class-tables.php:103
 msgid "Select at least 2 items to compare"
 msgstr ""
 
-#: classes/views/components/class-tables.php:488
+#: classes/views/components/class-tables.php:510
 msgid "(weighted)"
 msgstr ""
 
@@ -281,10 +487,6 @@ msgstr ""
 
 #: classes/views/elementor/class-charts.php:66
 msgid "Weighted Values Button"
-msgstr ""
-
-#: classes/views/elementor/class-charts.php:70
-msgid "Data Selector"
 msgstr ""
 
 #: classes/views/elementor/class-charts.php:72
@@ -410,10 +612,6 @@ msgstr ""
 msgid "Review Prices"
 msgstr ""
 
-#: classes/views/elementor/class-prices.php:38 config/meta.php:233
-msgid "Prices"
-msgstr ""
-
 #: classes/views/elementor/class-prices.php:41
 msgid "Only Show the Best Price"
 msgstr ""
@@ -477,18 +675,6 @@ msgstr ""
 
 #: classes/views/elementor/class-rating.php:52 config/options.php:24
 msgid "Stars"
-msgstr ""
-
-#: classes/views/elementor/class-rating.php:53 config/options.php:25
-msgid "Bars"
-msgstr ""
-
-#: classes/views/elementor/class-rating.php:54 config/options.php:26
-msgid "Circles"
-msgstr ""
-
-#: classes/views/elementor/class-rating.php:55 config/options.php:27
-msgid "Numbers"
 msgstr ""
 
 #: classes/views/elementor/class-rating.php:56 config/options.php:28
@@ -740,10 +926,6 @@ msgstr ""
 
 #: classes/views/elementor/class-summary.php:22 config/meta.php:160
 msgid "Review Summary"
-msgstr ""
-
-#: classes/views/elementor/class-summary.php:38
-msgid "Summary"
 msgstr ""
 
 #: classes/views/elementor/class-summary.php:42
@@ -1086,16 +1268,8 @@ msgstr ""
 msgid "Disable the review summary at the beginning of the content."
 msgstr ""
 
-#: config/customizer.php:117 config/meta.php:175 functions/utilities.php:417
-msgid "Advantages"
-msgstr ""
-
 #: config/customizer.php:120
 msgid "What would the title above the advantages in the review summary?"
-msgstr ""
-
-#: config/customizer.php:125 config/meta.php:191 functions/utilities.php:418
-msgid "Disadvantages"
 msgstr ""
 
 #: config/customizer.php:128
@@ -1396,8 +1570,16 @@ msgid ""
 "Disadvantages."
 msgstr ""
 
+#: config/customizer.php:632
+msgid "Advantages Icon Color"
+msgstr ""
+
 #: config/customizer.php:633
 msgid "Alters the icon color in front of advantages."
+msgstr ""
+
+#: config/customizer.php:641
+msgid "Disadvantages Icon Color"
 msgstr ""
 
 #: config/customizer.php:642
@@ -1567,10 +1749,6 @@ msgstr ""
 msgid "The optional unit for prices, such as monthly or yearly."
 msgstr ""
 
-#: config/meta.php:259 config/meta.php:308
-msgid "Best Price"
-msgstr ""
-
 #: config/meta.php:260
 msgid ""
 "The Best Price, shown in reviews and archives. Automatically set from the "
@@ -1605,10 +1783,6 @@ msgstr ""
 
 #: config/meta.php:295
 msgid "The optional supplier name."
-msgstr ""
-
-#: config/meta.php:301
-msgid "Button"
 msgstr ""
 
 #: config/meta.php:302
@@ -2269,6 +2443,14 @@ msgstr ""
 msgid "Summary Settings"
 msgstr ""
 
-#: assets/scripts/editor/PartStyles.tsx:71
+#: assets/scripts/editor/PartStyles.tsx:85
+msgid "Text Color"
+msgstr ""
+
+#: assets/scripts/editor/PartStyles.tsx:144
+msgid "Border Color"
+msgstr ""
+
+#: assets/scripts/editor/PartStyles.tsx:225
 msgid "Part Styles"
 msgstr ""

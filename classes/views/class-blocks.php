@@ -180,14 +180,10 @@ class Blocks {
             return '';
         }
 
-        $parts = self::get_part_styles( $class, isset($attributes['styles']) ? $attributes['styles'] : [] );
-        $extra = ['class' => 'wfr-block wfr-block-' . $name . $parts['class']];
+        // The styles of the parts of the block, such as the title or button of the items in a list
+        $parts = Part_Styles::get( $class::get_parts(), isset($attributes['styles']) ? $attributes['styles'] : [] );
 
-        if( $parts['style'] ) {
-            $extra['style'] = $parts['style'];
-        }
-
-        return '<div ' . get_block_wrapper_attributes( $extra ) . '>' . $output . '</div>';
+        return Part_Styles::output( $parts['css'] ) . '<div ' . get_block_wrapper_attributes( ['class' => 'wfr-block wfr-block-' . $name . $parts['class']] ) . '>' . $output . '</div>';
     }
 
     /**
@@ -205,43 +201,6 @@ class Blocks {
         }
 
         return $data;
-    }
-
-    /**
-     * Returns the classes and css custom properties for the styles of the parts of a block, such as the color of the rating.
-     * Values are colors, gradients or font sizes from the block editor, which are validated as css values.
-     *
-     * @param string $class  The class of the component
-     * @param mixed  $styles The styles of the parts, as part => value
-     *
-     * @return array The classes (with a leading space) and the inline style
-     */
-    private static function get_part_styles( $class, $styles ) {
-        $result = ['class' => '', 'style' => ''];
-
-        if( ! is_array($styles) ) {
-            return $result;
-        }
-
-        foreach( $class::get_parts() as $key => $part ) {
-            $value = isset($styles[$key]) && is_string($styles[$key]) ? trim( $styles[$key] ) : '';
-
-            if( $value === '' || preg_match( '/[;{}<>\\\\]|url\s*\(|expression\s*\(/i', $value ) ) {
-                continue;
-            }
-
-            $property = $part['type'] === 'font-size' ? 'font-size' : ( $part['type'] === 'background' ? 'background' : 'color' );
-
-            if( safecss_filter_attr( $property . ':' . $value ) === '' ) {
-                continue;
-            }
-
-            $result['class'] .= ' wfr-has-' . sanitize_html_class( $key );
-            $result['style'] .= '--wfr-' . sanitize_html_class( $key ) . ':' . $value . ';';
-        }
-
-        return $result;
-
     }
 
     /**
@@ -320,6 +279,11 @@ class Blocks {
         ];
 
         wp_add_inline_script( 'wfr-blocks-data', 'window.wfrBlocks = ' . wfr_json( $data ) . ';', 'before' );
+
+        // The styles of the Part Styles panel in the block settings
+        wp_register_style( 'wfr-editor-ui', false, [], WFR_VERSION );
+        wp_enqueue_style( 'wfr-editor-ui' );
+        wp_add_inline_style( 'wfr-editor-ui', '.wfr-part-item{grid-column:1/-1}.wfr-part-item .components-dropdown{display:block;width:100%}.wfr-part-toggle.components-button{width:100%;gap:8px;justify-content:flex-start;box-shadow:inset 0 0 0 1px #ddd}.wfr-part-swatch{flex-shrink:0;width:20px;height:20px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.2)}.wfr-part-label{flex:1;text-align:left}.wfr-part-count{min-width:18px;padding:0 5px;border-radius:9px;background:#1e1e1e;color:#fff;font-size:11px;line-height:18px;text-align:center}.wfr-part-controls{display:grid;gap:16px;width:260px}' );
 
     }
 

@@ -34,6 +34,24 @@ class Charts extends Component {
     private $weighted = [];
 
     /**
+     * The parts of the block that can be styled, see Component::get_parts()
+     *
+     * @return array The parts
+     */
+    public static function get_parts() {
+        return [
+            'labels'        => self::part( __('Labels', 'wfr'), '.wfr-chart-selector label', self::PART_TEXT ),
+            'select'        => self::part( __('Data Selector', 'wfr'), '.wfr-chart-selector select', self::PART_BUTTON )
+        ] + self::button_parts( 'buttons', __('Buttons', 'wfr'), '.wfr-charts-weight .atom-button' ) + [
+            'button-active' => self::part( __('Active Button', 'wfr'), '.wfr-charts-weight .atom-button.active', ['color', 'background', 'border'] ),
+            'chart'         => self::part( __('Chart Background', 'wfr'), '.wfr-charts-wrapper', self::PART_BOX ),
+            // The chart is drawn in a canvas, so the colors and font are read from css custom properties by the chart script
+            'chart-bars'    => self::part( __('Chart Bars', 'wfr'), '', ['color'], ['color' => '--wfr-chart-bar-color'] ),
+            'chart-text'    => self::part( __('Chart Text', 'wfr'), '', ['color', 'typography'], ['color' => '--wfr-chart-text-color', 'fontSize' => '--wfr-chart-font-size', 'fontFamily' => '--wfr-chart-font-family'] )
+        ];
+    }
+
+    /**
      * The attributes for blocks and widgets
      *
      * @return array

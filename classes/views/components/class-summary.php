@@ -26,11 +26,14 @@ class Summary extends Component {
      */
     public static function get_parts() {
         return [
-            'summary-size'              => ['label' => __('Summary Size', 'wfr'), 'type' => 'font-size'],
-            'summary-background'        => ['label' => __('Advantages and Disadvantages Background', 'wfr'), 'type' => 'background'],
-            'summary-titles-size'       => ['label' => __('Advantages and Disadvantages Titles Size', 'wfr'), 'type' => 'font-size'],
-            'advantages-color'          => ['label' => __('Advantages Icon Color', 'wfr'), 'type' => 'color'],
-            'disadvantages-color'       => ['label' => __('Disadvantages Icon Color', 'wfr'), 'type' => 'color']
+            'description'           => self::part( __('Summary', 'wfr'), '.wfr-summary-description', self::PART_TEXT ),
+            'details'               => self::part( __('Advantages and Disadvantages', 'wfr'), '.wfr-summary-details', self::PART_BOX ),
+            'columns'               => self::part( __('Columns', 'wfr'), '.wfr-summary-details .summary-column', self::PART_BOX ),
+            'titles'                => self::part( __('Titles', 'wfr'), '.wfr-summary-details h4', self::PART_TEXT ),
+            'advantages'            => self::part( __('Advantages', 'wfr'), '.wfr-summary-details ul.advantages li', self::PART_TEXT ),
+            'disadvantages'         => self::part( __('Disadvantages', 'wfr'), '.wfr-summary-details ul.disadvantages li', self::PART_TEXT ),
+            'advantages-icons'      => self::part( __('Advantages Icons', 'wfr'), '.wfr-summary-details ul.advantages .fa', self::PART_TEXT ),
+            'disadvantages-icons'   => self::part( __('Disadvantages Icons', 'wfr'), '.wfr-summary-details ul.disadvantages .fa', self::PART_TEXT )
         ];
     }
 

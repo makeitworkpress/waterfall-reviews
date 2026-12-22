@@ -156,16 +156,19 @@ The attributes and their defaults are defined in the `get_atts()` method of each
 
 Blocks have the styles of the block editor: text, background and link colors (with the palette and gradients of the theme), a background image, typography, margin, padding and borders. Set them for a single block under Styles in the block settings, or for all blocks of a type under Styles, Blocks in the site editor.
 
-Under *Part Styles*, blocks have styles for their parts, as the customizer has for the classic theme:
+Under *Part Styles*, every block has styles for its parts, such as the title, text, price or button of the items in a list. Each part opens a popover with the styles it supports: text color, background (a color or gradient), typography (font, size, appearance, line height, letter spacing, letter case and decoration), border color and radius, and padding. The colors, gradients, fonts and font sizes are those of the theme. Hover and active states, such as buttons on hover, are parts of their own.
 
 | Block | Parts |
 | --- | --- |
-| `wfr/rating` | Rating color, overall rating name size |
-| `wfr/reviews` | Rating color, price size |
-| `wfr/summary` | Summary size, advantages and disadvantages background (color or gradient), titles size, advantages and disadvantages icon colors |
-| `wfr/prices` | Best price size |
+| `wfr/charts` | Labels, Data Selector, Buttons, Buttons on Hover, Active Button, Chart Background, Chart Bars, Chart Text |
+| `wfr/filter` | Fields, Labels, Inputs, Rating Slider, Rating Value, Button, Button on Hover |
+| `wfr/prices` | Prices, Best Price, Names, Values, Numbers, Currency, Prefix and Unit, Buttons, Buttons on Hover |
+| `wfr/rating` | Rating Names, Overall Rating Name, Criteria and Visitor Rating Names, Stars and Smileys, Numbers and Percentages, Bars, Bar Backgrounds, Circles, Text Without Ratings |
+| `wfr/reviews` | Items, Images, Titles, Titles on Hover, Text, Buttons, Buttons on Hover, Pagination, Current Page, Rating, Rating Bars, Summary, Prices, Price Numbers, Price Buttons, Price Buttons on Hover |
+| `wfr/summary` | Summary, Advantages and Disadvantages, Columns, Titles, Advantages, Disadvantages, Advantages Icons, Disadvantages Icons |
+| `wfr/tables` | Form Labels, Form Fields, Tabs, Tabs on Hover, Active Tab, Table, Headers, Review Titles, Group Labels, Cells, Rating, Prices |
 
-A part style is stored in the `styles` attribute and set on the block as the css custom property `--wfr-{part}`, together with the class `wfr-has-{part}`, which the styles of the plugin use (`assets/less/parts.less`). Parts are defined by `Component::get_parts()`. Values are validated as css colors, gradients or font sizes.
+The chart is drawn in a canvas, so the colors and font of *Chart Bars* and *Chart Text* are set as css custom properties, which the chart script reads. The parts of a block are defined by `Component::get_parts()`, with a css selector and the styles they support. The styles are stored in the `styles` attribute of the block, as `part => [style => value]`, and `Views\Part_Styles` turns them into css for a class that is unique for these styles (`wfr-parts-{hash}`). This css is printed in the head of block themes or in the footer of other themes, and included in the previews of the block editor. Values are validated: colors and gradients have a strict format, and other values are checked with `safecss_filter_attr()`.
 
 The `style` attribute of blocks holds the block supports of WordPress, so the display style of the rating is the `display_style` attribute in blocks (`Component::BLOCK_ALIASES`). Blocks saved with a `style` such as `bars` keep working, and are converted when they are edited. Shortcodes, widgets and Elementor widgets still use `style`.
 
@@ -489,7 +492,7 @@ More documentation is available in the [wiki](https://github.com/makeitworkpress
 
 **0.3.1**
 
-- Blocks support colors with gradients, a background image, typography and borders, and styles for their parts, such as the rating color (*Part Styles*). The style attribute of the rating block is renamed to `display_style`, as `style` holds the block supports; saved blocks keep working.
+- Blocks support colors with gradients, a background image, typography and borders, and styles for each of their parts, such as the title, text, price and button of the items in a list (*Part Styles*), with colors, typography, borders and padding. The style attribute of the rating block is renamed to `display_style`, as `style` holds the block supports; saved blocks keep working.
 - The reviewed item is added to the JSON-LD graph of the theme, as the main entity of the webpage. Lists of reviews no longer pass microdata attributes, as WP Components and the theme use JSON-LD.
 - Block templates for single reviews and the review archives in block themes, such as Waterfall with its block theme enabled. See [Block themes](#block-themes). The `wfr/reviews` block and the reviews component support `inherit`, which displays the reviews of the main query on review archives. Adds the `wfr_block_templates` filter.
 - Gutenberg blocks and Elementor widgets for all components, which share one attribute schema with the shortcodes.

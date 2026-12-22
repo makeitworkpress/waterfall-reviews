@@ -37,8 +37,15 @@ class Rating extends Component {
      */
     public static function get_parts() {
         return [
-            'rating-color'              => ['label' => __('Rating Color', 'wfr'), 'type' => 'color'],
-            'rating-name-size'          => ['label' => __('Overall Rating Name Size', 'wfr'), 'type' => 'font-size']
+            'names'             => self::part( __('Rating Names', 'wfr'), '.wfr-rating-name', self::PART_TEXT ),
+            'overall-name'      => self::part( __('Overall Rating Name', 'wfr'), '.wfr-source-overall .wfr-rating-name', self::PART_TEXT ),
+            'criteria-names'    => self::part( __('Criteria and Visitor Rating Names', 'wfr'), '.wfr-source-criteria .wfr-rating-name, .wfr-source-users .wfr-rating-name', self::PART_TEXT ),
+            'stars'             => self::part( __('Stars and Smileys', 'wfr'), '.wfr-style-stars .wfr-rating-display .fa, .wfr-style-smileys .wfr-rating-display .fa', self::PART_TEXT ),
+            'numbers'           => self::part( __('Numbers and Percentages', 'wfr'), '.wfr-rating-display strong, .wfr-style-numbers .wfr-rating-display, .wfr-style-percentages .wfr-rating-display', self::PART_TEXT ),
+            'bars'              => self::part( __('Bars', 'wfr'), '.wfr-rating-bars span', ['background', 'border'] ),
+            'bar-backgrounds'   => self::part( __('Bar Backgrounds', 'wfr'), '.wfr-rating-bars', ['background', 'border'] ),
+            'circles'           => self::part( __('Circles', 'wfr'), '.wfr-rating-circle', ['color', 'background', 'typography', 'border'] ),
+            'nothing'           => self::part( __('Text Without Ratings', 'wfr'), '.wfr-rating > p', self::PART_TEXT )
         ];
     }
 

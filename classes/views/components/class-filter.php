@@ -20,6 +20,21 @@ class Filter extends Component {
     ];
 
     /**
+     * The parts of the block that can be styled, see Component::get_parts()
+     *
+     * @return array The parts
+     */
+    public static function get_parts() {
+        return [
+            'fields'        => self::part( __('Fields', 'wfr'), '.wfr-filter-field', self::PART_BOX ),
+            'labels'        => self::part( __('Labels', 'wfr'), '.wfr-filter-field label', self::PART_TEXT ),
+            'inputs'        => self::part( __('Inputs', 'wfr'), '.wfr-filter-field select, .wfr-filter-field input:not([type=range])', self::PART_BUTTON ),
+            'range'         => self::part( __('Rating Slider', 'wfr'), '.wfr-filter-field input[type=range]', ['color'] ) + ['properties' => ['color' => 'accent-color']],
+            'range-value'   => self::part( __('Rating Value', 'wfr'), '.wfr-range-value, .wfr-filter-rating .fa', self::PART_TEXT )
+        ] + self::button_parts( 'button', __('Button', 'wfr'), '.wfr-filter input[type=submit]' );
+    }
+
+    /**
      * The attributes for blocks and widgets
      *
      * @return array

@@ -214,8 +214,17 @@ class Charts {
             label: data.dataSet.label,
         };
 
+        // The colors and font can be set as Part Styles of the block, as css custom properties (see Charts::get_parts)
+        const styles = getComputedStyle(canvas);
+        const custom = (property: string) => styles.getPropertyValue(property).trim();
+        const barColor = custom('--wfr-chart-bar-color');
+        const textColor = custom('--wfr-chart-text-color') || undefined;
+        const fontFamily = custom('--wfr-chart-font-family') || undefined;
+        const fontSize = this.fontSize(custom('--wfr-chart-font-size'), canvas);
+        const font = { fontColor: textColor, fontFamily, fontSize };
+
         for (const value of data.dataSet.data) {
-            dataSet.backgroundColor.push(randomColor());
+            dataSet.backgroundColor.push(barColor || randomColor());
             dataSet.data.push(parseFloat(String(value)));
         }
 
@@ -244,6 +253,7 @@ class Charts {
                 title: {
                     display: true,
                     text: dataSet.label,
+                    ...font,
                 },
                 responsive: true,
                 maintainAspectRatio: false,
@@ -252,7 +262,13 @@ class Charts {
                         {
                             ticks: {
                                 beginAtZero: true,
+                                ...font,
                             },
+                        },
+                    ],
+                    yAxes: [
+                        {
+                            ticks: font,
                         },
                     ],
                 },
@@ -261,6 +277,29 @@ class Charts {
         });
 
         this.setChartHeight(dataSets, dataSet.barThickness, canvas);
+    }
+
+    /**
+     * Converts a css font size, such as 14px, 1.2rem or a clamp() of a fluid font size, into pixels for the chart.
+     *
+     * @param size   The css font size.
+     * @param canvas The canvas, used to compute relative and fluid sizes.
+     */
+    private fontSize(size: string, canvas: HTMLCanvasElement): number | undefined {
+        if (!size) {
+            return undefined;
+        }
+
+        // The browser computes the size in pixels, also for units such as rem and fluid sizes
+        const probe = document.createElement('span');
+        probe.style.fontSize = size;
+        probe.style.position = 'absolute';
+        probe.style.visibility = 'hidden';
+        canvas.parentElement?.appendChild(probe);
+        const pixels = parseFloat(getComputedStyle(probe).fontSize);
+        probe.remove();
+
+        return pixels > 0 ? pixels : undefined;
     }
 
     /**

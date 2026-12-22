@@ -1,69 +1,245 @@
 /**
- * PartStyles - Styles for parts of a block, such as the color of the rating or the background of a button.
+ * PartStyles - Styles for the parts of a block, such as the title, text, price or button of the items in a list.
  *
- * Shown under Styles in the block settings. The parts of each block are defined by Component::get_parts() and localized
- * by Blocks::localize_editor_data(). Each value is stored in the styles attribute, and set on the block as the css custom
- * property --wfr-{part}. Colors and backgrounds use the palette and gradients of the theme, sizes the font sizes of the theme.
+ * Shown under Styles in the block settings. The parts of each block, with the styles they support, are defined by
+ * Component::get_parts() and localized by Blocks::localize_editor_data(). Each part opens a popover with its styles: text color,
+ * background (color or gradient), typography, border and padding, using the colors, gradients, fonts and font sizes of the theme.
+ * The styles are stored in the styles attribute as part => style => value, and output by Views\Part_Styles.
  */
 import { blockData } from './data';
 
 const { __ } = wp.i18n;
-const { BaseControl, FontSizePicker } = wp.components;
-const ToolsPanel = wp.components.ToolsPanel || wp.components.__experimentalToolsPanel;
-const ToolsPanelItem = wp.components.ToolsPanelItem || wp.components.__experimentalToolsPanelItem;
+const components = wp.components;
+const { Button, Dropdown, FontSizePicker, SelectControl } = components;
+const ToolsPanel = components.ToolsPanel || components.__experimentalToolsPanel;
+const ToolsPanelItem = components.ToolsPanelItem || components.__experimentalToolsPanelItem;
+const UnitControl = components.UnitControl || components.__experimentalUnitControl;
+const DropdownContentWrapper = components.DropdownContentWrapper || components.__experimentalDropdownContentWrapper;
 const { useSelect, useDispatch } = wp.data;
 const blockEditor = wp.blockEditor;
 const { InspectorControls, useBlockEditContext } = blockEditor;
-const ColorDropdown = blockEditor.ColorGradientSettingsDropdown || blockEditor.__experimentalColorGradientSettingsDropdown;
+const ColorGradientControl = blockEditor.ColorGradientControl || blockEditor.__experimentalColorGradientControl;
+const FontFamilyControl = blockEditor.FontFamilyControl || blockEditor.__experimentalFontFamilyControl;
+const FontAppearanceControl = blockEditor.FontAppearanceControl || blockEditor.__experimentalFontAppearanceControl;
+const LineHeightControl = blockEditor.LineHeightControl || blockEditor.__experimentalLineHeightControl;
+const LetterSpacingControl = blockEditor.LetterSpacingControl || blockEditor.__experimentalLetterSpacingControl;
+const TextTransformControl = blockEditor.TextTransformControl || blockEditor.__experimentalTextTransformControl;
+const TextDecorationControl = blockEditor.TextDecorationControl || blockEditor.__experimentalTextDecorationControl;
 const useColorsAndGradients = blockEditor.useMultipleOriginColorsAndGradients || blockEditor.__experimentalUseMultipleOriginColorsAndGradients;
-const useSettings = blockEditor.useSettings || ((path: string) => [blockEditor.useSetting(path)]);
+const useSettings = blockEditor.useSettings || ((...paths: string[]) => paths.map((path) => blockEditor.useSetting(path)));
+
+interface Part {
+    label: string;
+    selector: string;
+    supports: string[];
+    variables?: Record<string, string>;
+}
+
+type PartValues = Record<string, string>;
+
+/**
+ * Presets of the theme may be grouped by origin (theme, custom, default), or be a list
+ */
+function flatten<T>(presets: T[] | Record<string, T[]> | undefined): T[] {
+    if (!presets) {
+        return [];
+    }
+
+    return Array.isArray(presets) ? presets : ([] as T[]).concat(...Object.values(presets));
+}
+
+/**
+ * The controls for the styles of a part
+ */
+function PartControls({ part, values, onChange }: { part: Part; values: PartValues; onChange: (styles: PartValues) => void }) {
+    const colors = useColorsAndGradients ? useColorsAndGradients() : {};
+    const [fontSizes, fontFamilies] = useSettings('typography.fontSizes', 'typography.fontFamilies');
+    const supports = part.supports || [];
+    const set = (style: string, value?: string) => onChange({ [style]: value || '' });
+
+    // Custom properties of other scripts, such as FullCalendar, are colors and can't be gradients
+    const gradients = !(part.variables && part.variables.background);
+
+    const color = (style: string, label: string, withGradients = false) => {
+        const value = values[style] || '';
+        const isGradient = value.indexOf('gradient(') !== -1;
+
+        return ColorGradientControl ? (
+            <ColorGradientControl
+                label={label}
+                colorValue={isGradient ? undefined : value || undefined}
+                gradientValue={withGradients && isGradient ? value : undefined}
+                colors={colors.colors}
+                gradients={withGradients ? colors.gradients : undefined}
+                disableCustomGradients={!withGradients}
+                onColorChange={(next?: string) => set(style, next)}
+                onGradientChange={withGradients ? (next?: string) => set(style, next) : undefined}
+                clearable
+                __experimentalIsRenderedInSidebar
+            />
+        ) : null;
+    };
+
+    return (
+        <div className="wfr-part-controls">
+            {supports.includes('color') && color('color', __('Text Color', 'wfr'))}
+            {supports.includes('background') && color('background', __('Background', 'wfr'), gradients)}
+            {supports.includes('typography') && (
+                <>
+                    {FontFamilyControl && flatten(fontFamilies).length > 0 && (
+                        <FontFamilyControl
+                            fontFamilies={flatten(fontFamilies)}
+                            value={values.fontFamily || ''}
+                            onChange={(next?: string) => set('fontFamily', next)}
+                            __nextHasNoMarginBottom
+                            __next40pxDefaultSize
+                        />
+                    )}
+                    <FontSizePicker
+                        fontSizes={flatten(fontSizes)}
+                        value={values.fontSize || undefined}
+                        onChange={(next?: string | number) => set('fontSize', next ? String(next) : '')}
+                        withReset={false}
+                        __next40pxDefaultSize
+                    />
+                    {FontAppearanceControl && (
+                        <FontAppearanceControl
+                            value={{ fontStyle: values.fontStyle, fontWeight: values.fontWeight }}
+                            onChange={(next: { fontStyle?: string; fontWeight?: string }) => onChange({ fontStyle: next.fontStyle || '', fontWeight: next.fontWeight || '' })}
+                            __nextHasNoMarginBottom
+                            __next40pxDefaultSize
+                        />
+                    )}
+                    {LineHeightControl && (
+                        <LineHeightControl
+                            value={values.lineHeight}
+                            onChange={(next?: string) => set('lineHeight', next)}
+                            __nextHasNoMarginBottom
+                            __next40pxDefaultSize
+                        />
+                    )}
+                    {LetterSpacingControl && (
+                        <LetterSpacingControl
+                            value={values.letterSpacing}
+                            onChange={(next?: string) => set('letterSpacing', next)}
+                            __next40pxDefaultSize
+                        />
+                    )}
+                    {TextTransformControl && (
+                        <TextTransformControl
+                            value={values.textTransform}
+                            onChange={(next?: string) => set('textTransform', next === values.textTransform ? '' : next)}
+                        />
+                    )}
+                    {TextDecorationControl && (
+                        <TextDecorationControl
+                            value={values.textDecoration}
+                            onChange={(next?: string) => set('textDecoration', next === values.textDecoration ? '' : next)}
+                        />
+                    )}
+                    <SelectControl
+                        label={__('Text Alignment', 'wfr')}
+                        value={values.textAlign || ''}
+                        options={[
+                            { label: __('Default', 'wfr'), value: '' },
+                            { label: __('Left', 'wfr'), value: 'left' },
+                            { label: __('Center', 'wfr'), value: 'center' },
+                            { label: __('Right', 'wfr'), value: 'right' },
+                            { label: __('Justify', 'wfr'), value: 'justify' },
+                        ]}
+                        onChange={(next: string) => set('textAlign', next)}
+                        __nextHasNoMarginBottom
+                        __next40pxDefaultSize
+                    />
+                </>
+            )}
+            {supports.includes('border') && (
+                <>
+                    {color('borderColor', __('Border Color', 'wfr'))}
+                    {UnitControl && (
+                        <UnitControl
+                            label={__('Border Radius', 'wfr')}
+                            value={values.borderRadius || ''}
+                            onChange={(next?: string) => set('borderRadius', next)}
+                            __next40pxDefaultSize
+                        />
+                    )}
+                </>
+            )}
+            {supports.includes('spacing') && UnitControl && (
+                <>
+                    <UnitControl
+                        label={__('Padding', 'wfr')}
+                        value={values.padding || ''}
+                        onChange={(next?: string) => set('padding', next)}
+                        __next40pxDefaultSize
+                    />
+                    <UnitControl
+                        label={__('Margin', 'wfr')}
+                        value={values.margin || ''}
+                        onChange={(next?: string) => set('margin', next)}
+                        __next40pxDefaultSize
+                    />
+                </>
+            )}
+        </div>
+    );
+}
+
+/**
+ * The button of a part, which shows the colors that are set and the number of styles
+ */
+function PartToggle({ label, values, isOpen, onToggle }: { label: string; values: PartValues; isOpen: boolean; onToggle: () => void }) {
+    const swatch = values.background || values.color || values.borderColor;
+    const count = Object.keys(values).length;
+
+    return (
+        <Button className="wfr-part-toggle" onClick={onToggle} aria-expanded={isOpen} __next40pxDefaultSize>
+            <span className="wfr-part-swatch" style={{ background: swatch || 'transparent' }} />
+            <span className="wfr-part-label">{label}</span>
+            {count > 0 && <span className="wfr-part-count">{count}</span>}
+        </Button>
+    );
+}
 
 export default function PartStyles() {
     const { name, clientId } = useBlockEditContext();
-    const parts = (blockData('parts') as unknown as Record<string, Record<string, { label: string; type: string }>>)[String(name).replace('wfr/', '')];
-    const styles = useSelect((select: any) => (select('core/block-editor').getBlockAttributes(clientId) || {}).styles, [clientId]) || {};
+    const allParts = blockData('parts') as unknown as Record<string, Record<string, Part>>;
+    const parts = allParts && !Array.isArray(allParts) ? allParts[String(name).replace('wfr/', '')] : undefined;
+    const styles: Record<string, PartValues> = useSelect((select: any) => (select('core/block-editor').getBlockAttributes(clientId) || {}).styles, [clientId]) || {};
     const { updateBlockAttributes } = useDispatch('core/block-editor');
-    const colors = useColorsAndGradients ? useColorsAndGradients() : {};
-    const [fontSizes] = useSettings('typography.fontSizes');
 
-    if (!parts || !Object.keys(parts).length) {
+    if (!parts || !Object.keys(parts).length || !ToolsPanel) {
         return null;
     }
 
-    const setStyle = (part: string, value?: string) => {
-        const updated = { ...styles };
+    // Styles of a former version were stored as a single value per part, which are not used anymore
+    const valuesOf = (part: string): PartValues => (styles[part] && typeof styles[part] === 'object' ? styles[part] : {});
 
-        if (value) {
-            updated[part] = value;
-        } else {
-            delete updated[part];
+    // Updates the styles of a part, and removes empty values and parts
+    const setStyles = (part: string, changes: PartValues | null) => {
+        const updated: Record<string, PartValues> = {};
+
+        Object.keys(styles).forEach((key) => {
+            if (key !== part && styles[key] && typeof styles[key] === 'object') {
+                updated[key] = styles[key];
+            }
+        });
+
+        const values: PartValues = changes ? { ...valuesOf(part), ...changes } : {};
+
+        Object.keys(values).forEach((style) => {
+            if (!values[style]) {
+                delete values[style];
+            }
+        });
+
+        if (Object.keys(values).length) {
+            updated[part] = values;
         }
 
         updateBlockAttributes(clientId, { styles: updated });
     };
-
-    const entries = Object.entries(parts);
-    const isGradient = (value: string) => value.indexOf('gradient(') !== -1;
-
-    // Colors and backgrounds are dropdowns with the palette and gradients of the theme, as in the style settings of WordPress
-    const colorSettings = entries
-        .filter(([, { type }]) => type !== 'font-size')
-        .map(([part, { label, type }]) => {
-            const value = styles[part] || '';
-
-            return {
-                label,
-                colorValue: isGradient(value) ? undefined : value || undefined,
-                gradientValue: type === 'background' && isGradient(value) ? value : undefined,
-                onColorChange: (color?: string) => setStyle(part, color),
-                onGradientChange: type === 'background' ? (gradient?: string) => setStyle(part, gradient) : undefined,
-                hasValue: () => !!styles[part],
-                onDeselect: () => setStyle(part, ''),
-                resetAllFilter: (attributes: Record<string, any>) => attributes,
-                isShownByDefault: true,
-                clearable: true,
-            };
-        });
 
     return (
         <InspectorControls group="styles">
@@ -72,39 +248,30 @@ export default function PartStyles() {
                 panelId={clientId}
                 resetAll={() => updateBlockAttributes(clientId, { styles: {} })}
             >
-                {colorSettings.length > 0 && ColorDropdown && (
-                    <ColorDropdown
-                        settings={colorSettings}
+                {Object.entries(parts).map(([key, part]) => (
+                    <ToolsPanelItem
+                        key={key}
+                        label={part.label}
                         panelId={clientId}
-                        colors={colors.colors}
-                        gradients={colors.gradients}
-                        disableCustomColors={false}
-                        disableCustomGradients={false}
-                        __experimentalIsRenderedInSidebar
-                    />
-                )}
-                {entries
-                    .filter(([, { type }]) => type === 'font-size')
-                    .map(([part, { label }]) => (
-                        <ToolsPanelItem
-                            key={part}
-                            label={label}
-                            panelId={clientId}
-                            hasValue={() => !!styles[part]}
-                            onDeselect={() => setStyle(part, '')}
-                            isShownByDefault
-                        >
-                            <BaseControl label={label} __nextHasNoMarginBottom>
-                                <FontSizePicker
-                                    fontSizes={fontSizes || []}
-                                    value={styles[part] || undefined}
-                                    onChange={(size?: string | number) => setStyle(part, size ? String(size) : '')}
-                                    withReset={false}
-                                    __next40pxDefaultSize
-                                />
-                            </BaseControl>
-                        </ToolsPanelItem>
-                    ))}
+                        hasValue={() => Object.keys(valuesOf(key)).length > 0}
+                        onDeselect={() => setStyles(key, null)}
+                        isShownByDefault
+                        className="wfr-part-item"
+                    >
+                        <Dropdown
+                            className="wfr-part-dropdown"
+                            popoverProps={{ placement: 'left-start', offset: 36, shift: true }}
+                            renderToggle={({ isOpen, onToggle }: { isOpen: boolean; onToggle: () => void }) => (
+                                <PartToggle label={part.label} values={valuesOf(key)} isOpen={isOpen} onToggle={onToggle} />
+                            )}
+                            renderContent={() => (
+                                <DropdownContentWrapper paddingSize="medium">
+                                    <PartControls part={part} values={valuesOf(key)} onChange={(changes) => setStyles(key, changes)} />
+                                </DropdownContentWrapper>
+                            )}
+                        />
+                    </ToolsPanelItem>
+                ))}
             </ToolsPanel>
         </InspectorControls>
     );

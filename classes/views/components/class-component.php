@@ -146,14 +146,71 @@ abstract class Component {
     }
 
     /**
-     * The parts of the block of this component that can be styled in the block editor, such as the color of an icon.
-     * Each part has a label and a type: color, background (a color or gradient) or font-size. The value is set on the block
-     * as the css custom property --wfr-{part}, together with the class wfr-has-{part}, which the styles of the plugin use.
+     * The parts of the block of this component that can be styled in the block editor, such as the title or button of the items
+     * in a list. Each part has a label, a css selector within the block and the styles it supports: color, background, typography
+     * (including alignment), border and spacing (padding and margin). See Views\Part_Styles.
      *
-     * @return array The parts, as key => ['label' => '', 'type' => '']
+     * @return array The parts, as key => ['label' => '', 'selector' => '', 'supports' => [], 'variables' => [], 'properties' => []]
      */
     public static function get_parts() {
         return [];
+    }
+
+    /**
+     * The supports of parts with text, boxes (such as cards) and buttons
+     */
+    const PART_TEXT     = ['color', 'typography', 'spacing'];
+    const PART_BOX      = ['background', 'border', 'spacing'];
+    const PART_BUTTON   = ['color', 'background', 'typography', 'border', 'spacing'];
+
+    /**
+     * Returns the definition of a part
+     *
+     * @param string $label     The label
+     * @param string $selector  The css selector within the block
+     * @param array  $supports  The supported styles
+     * @param array  $variables Styles that are set as css custom property on the block, as style => property
+     *
+     * @return array The part
+     */
+    protected static function part( $label, $selector, array $supports, array $variables = [] ) {
+        return ['label' => $label, 'selector' => $selector, 'supports' => $supports, 'variables' => $variables];
+    }
+
+    /**
+     * Returns the parts of a button: the button itself and its hover state
+     *
+     * @param string $key       The key of the part
+     * @param string $label     The label
+     * @param string $selector  The css selector of the button
+     *
+     * @return array The parts
+     */
+    protected static function button_parts( $key, $label, $selector ) {
+        $hover = implode( ', ', array_map( function( $item ) { return trim($item) . ':hover'; }, explode( ',', $selector ) ) );
+
+        return [
+            $key            => self::part( $label, $selector, self::PART_BUTTON ),
+            $key . '-hover' => self::part( sprintf( __('%s on Hover', 'wfr'), $label ), $hover, ['color', 'background', 'border'] )
+        ];
+    }
+
+    /**
+     * Returns the parts of the items in a list of posts, which uses the posts molecule of WP Components
+     *
+     * @return array The parts
+     */
+    protected static function list_parts() {
+        return [
+            'item'          => self::part( __('Items', 'wfr'), '.molecule-post', self::PART_BOX ),
+            'image'         => self::part( __('Images', 'wfr'), '.entry-image img', ['border'] ),
+            'title'         => self::part( __('Titles', 'wfr'), '.entry-title, .entry-title a', self::PART_TEXT ),
+            'title-hover'   => self::part( __('Titles on Hover', 'wfr'), '.entry-title a:hover', ['color'] ),
+            'text'          => self::part( __('Text', 'wfr'), '.entry-content, .entry-content .atom-content', self::PART_TEXT )
+        ] + self::button_parts( 'button', __('Buttons', 'wfr'), '.entry-footer > .atom-button' ) + [
+            'pagination'    => self::part( __('Pagination', 'wfr'), '.atom-pagination .page-numbers', self::PART_BUTTON ),
+            'pagination-current' => self::part( __('Current Page', 'wfr'), '.atom-pagination .page-numbers.current', ['color', 'background', 'border'] )
+        ];
     }
 
     /**

@@ -39,10 +39,13 @@ class Reviews extends Component {
      * @return array The parts
      */
     public static function get_parts() {
-        return [
-            'rating-color'              => ['label' => __('Rating Color', 'wfr'), 'type' => 'color'],
-            'price-size'                => ['label' => __('Price Size', 'wfr'), 'type' => 'font-size']
-        ];
+        return self::list_parts() + [
+            'rating'        => self::part( __('Rating', 'wfr'), '.wfr-rating-display .fa, .wfr-rating-display strong, .wfr-rating-display', self::PART_TEXT ),
+            'rating-bars'   => self::part( __('Rating Bars', 'wfr'), '.wfr-rating-bars span', ['background', 'border'] ),
+            'summary'       => self::part( __('Summary', 'wfr'), '.wfr-item-summary', self::PART_TEXT ),
+            'prices'        => self::part( __('Prices', 'wfr'), '.wfr-price', self::PART_TEXT ),
+            'price-numbers' => self::part( __('Price Numbers', 'wfr'), '.wfr-price-number', self::PART_TEXT )
+        ] + self::button_parts( 'price-button', __('Price Buttons', 'wfr'), '.wfr-prices .atom-button' );
     }
 
     /**
