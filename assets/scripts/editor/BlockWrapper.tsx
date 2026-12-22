@@ -2,6 +2,8 @@
  * BlockWrapper - Wraps block content with the WordPress block props, as in WP Components.
  * This enables the block supports (such as spacing and alignment) in the editor.
  */
+import PartStyles from './PartStyles';
+
 const { useBlockProps } = wp.blockEditor;
 
 interface BlockWrapperProps {
@@ -14,5 +16,6 @@ export default function BlockWrapper({ children, className = '' }: BlockWrapperP
         className: className ? `wfr-block-wrapper ${className}` : 'wfr-block-wrapper',
     });
 
-    return <div {...blockProps}>{children}</div>;
+    // The styles of the parts of the block, if it has any
+    return <div {...blockProps}>{children}<PartStyles /></div>;
 }

@@ -138,19 +138,36 @@ The theme describes the page itself: a `WebPage`, an `Article` with the *Article
 
 ## Gutenberg blocks
 
-All blocks are in the *Waterfall Reviews* category, are rendered on the server, and support wide and full alignment, margin and padding. Blocks that display a single review use the current post when no ID is set, and only show reviews the current user may read.
+All blocks are in the *Waterfall Reviews* category, are rendered on the server, and support wide and full alignment and the styles of the block editor (see [Styles of blocks](#styles-of-blocks)). Blocks that display a single review use the current post when no ID is set, and only show reviews the current user may read.
 
 | Block | Purpose | Main attributes |
 | --- | --- | --- |
 | `wfr/charts` | A chart of review data, optionally with a data selector. | `meta`, `form`, `groups`, `categories`, `tags`, `include`, `weight`, `label`, `select`, `normal`, `weighted`, `id` |
 | `wfr/filter` | A filter for a list of reviews on the same page. | `target`, `category`, `instant`, `search`, `search_placeholder`, `sort`, `price`, `rating`, `taxonomy`, `label`, and a label for each field |
 | `wfr/prices` | The prices of a review, with buttons to suppliers. | `id`, `best`, `single`, `button`, `button_label`, `names` (`schema` is deprecated) |
-| `wfr/rating` | The overall, visitor or criteria ratings of a review. | `id`, `source` (`overall`, `users`, `criteria`), `criteria`, `names`, `style`, `nothing` (`schema` is deprecated) |
+| `wfr/rating` | The overall, visitor or criteria ratings of a review. | `id`, `source` (`overall`, `users`, `criteria`), `criteria`, `names`, `display_style` (`style` in shortcodes and widgets), `nothing` (`schema` is deprecated) |
 | `wfr/reviews` | A grid or list of reviews. | `inherit` (use the main query on review archives, default false), `number` (1 to 100, default 3), `offset`, `sort`, `categories`, `tags`, `include`, `exclude`, `pagination`, `view`, `grid`, `title`, `height`, `target`, `button`, `excerpt`, `price`, `price_button`, `rating`, `summary`, `image`, `featured` (`standard`, `logo`), `image_enlarge`, `image_float`, `image_size` |
 | `wfr/summary` | The summary, advantages and disadvantages of a review. | `id`, `summary`, `details`, `advantages_title`, `disadvantages_title` (`schema` is deprecated) |
 | `wfr/tables` | The properties and attributes of one or more reviews in a (comparison) table. | `reviews`, `categories`, `tags`, `groups`, `properties`, `attributes`, `form`, `label`, `load`, `price`, `price_label`, `title`, `view` (`table`, `tabs`), `weight` |
 
 The attributes and their defaults are defined in the `get_atts()` method of each component in `classes/views/components/`.
+
+### Styles of blocks
+
+Blocks have the styles of the block editor: text, background and link colors (with the palette and gradients of the theme), a background image, typography, margin, padding and borders. Set them for a single block under Styles in the block settings, or for all blocks of a type under Styles, Blocks in the site editor.
+
+Under *Part Styles*, blocks have styles for their parts, as the customizer has for the classic theme:
+
+| Block | Parts |
+| --- | --- |
+| `wfr/rating` | Rating color, overall rating name size |
+| `wfr/reviews` | Rating color, price size |
+| `wfr/summary` | Summary size, advantages and disadvantages background (color or gradient), titles size, advantages and disadvantages icon colors |
+| `wfr/prices` | Best price size |
+
+A part style is stored in the `styles` attribute and set on the block as the css custom property `--wfr-{part}`, together with the class `wfr-has-{part}`, which the styles of the plugin use (`assets/less/parts.less`). Parts are defined by `Component::get_parts()`. Values are validated as css colors, gradients or font sizes.
+
+The `style` attribute of blocks holds the block supports of WordPress, so the display style of the rating is the `display_style` attribute in blocks (`Component::BLOCK_ALIASES`). Blocks saved with a `style` such as `bars` keep working, and are converted when they are edited. Shortcodes, widgets and Elementor widgets still use `style`.
 
 ## Block themes
 
@@ -472,6 +489,7 @@ More documentation is available in the [wiki](https://github.com/makeitworkpress
 
 **0.3.1**
 
+- Blocks support colors with gradients, a background image, typography and borders, and styles for their parts, such as the rating color (*Part Styles*). The style attribute of the rating block is renamed to `display_style`, as `style` holds the block supports; saved blocks keep working.
 - The reviewed item is added to the JSON-LD graph of the theme, as the main entity of the webpage. Lists of reviews no longer pass microdata attributes, as WP Components and the theme use JSON-LD.
 - Block templates for single reviews and the review archives in block themes, such as Waterfall with its block theme enabled. See [Block themes](#block-themes). The `wfr/reviews` block and the reviews component support `inherit`, which displays the reviews of the main query on review archives. Adds the `wfr_block_templates` filter.
 - Gutenberg blocks and Elementor widgets for all components, which share one attribute schema with the shortcodes.

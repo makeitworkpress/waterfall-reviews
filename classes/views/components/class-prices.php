@@ -21,6 +21,17 @@ class Prices extends Component {
     ];
 
     /**
+     * The parts of the block that can be styled, see Component::get_parts()
+     *
+     * @return array The parts
+     */
+    public static function get_parts() {
+        return [
+            'best-price-size'           => ['label' => __('Best Price Size', 'wfr'), 'type' => 'font-size']
+        ];
+    }
+
+    /**
      * The attributes for blocks and widgets
      *
      * @return array

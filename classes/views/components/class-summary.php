@@ -20,6 +20,21 @@ class Summary extends Component {
     ];
 
     /**
+     * The parts of the block that can be styled, see Component::get_parts()
+     *
+     * @return array The parts
+     */
+    public static function get_parts() {
+        return [
+            'summary-size'              => ['label' => __('Summary Size', 'wfr'), 'type' => 'font-size'],
+            'summary-background'        => ['label' => __('Advantages and Disadvantages Background', 'wfr'), 'type' => 'background'],
+            'summary-titles-size'       => ['label' => __('Advantages and Disadvantages Titles Size', 'wfr'), 'type' => 'font-size'],
+            'advantages-color'          => ['label' => __('Advantages Icon Color', 'wfr'), 'type' => 'color'],
+            'disadvantages-color'       => ['label' => __('Disadvantages Icon Color', 'wfr'), 'type' => 'color']
+        ];
+    }
+
+    /**
      * The attributes for blocks and widgets
      *
      * @return array

@@ -31,6 +31,18 @@ class Rating extends Component {
     const SOURCES = ['overall', 'users', 'criteria'];
 
     /**
+     * The parts of the block that can be styled, see Component::get_parts()
+     *
+     * @return array The parts
+     */
+    public static function get_parts() {
+        return [
+            'rating-color'              => ['label' => __('Rating Color', 'wfr'), 'type' => 'color'],
+            'rating-name-size'          => ['label' => __('Overall Rating Name Size', 'wfr'), 'type' => 'font-size']
+        ];
+    }
+
+    /**
      * The attributes for blocks and widgets
      *
      * @return array

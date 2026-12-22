@@ -34,6 +34,18 @@ class Reviews extends Component {
     public $arguments;
 
     /**
+     * The parts of the block that can be styled, see Component::get_parts()
+     *
+     * @return array The parts
+     */
+    public static function get_parts() {
+        return [
+            'rating-color'              => ['label' => __('Rating Color', 'wfr'), 'type' => 'color'],
+            'price-size'                => ['label' => __('Price Size', 'wfr'), 'type' => 'font-size']
+        ];
+    }
+
+    /**
      * The attributes for blocks, widgets and the shortcode. These are converted into the parameters of the component.
      *
      * @return array

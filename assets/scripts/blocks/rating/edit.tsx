@@ -2,7 +2,7 @@
  * Review Rating Block Editor
  * Attributes match Rating::get_atts()
  */
-import { BlockWrapper, Preview, ReviewSelect, TokenSelect, blockData } from '../../editor';
+import { BlockWrapper, Preview, ReviewSelect, TokenSelect, blockData, useDisplayStyle } from '../../editor';
 
 const { __ } = wp.i18n;
 const { InspectorControls } = wp.blockEditor;
@@ -13,7 +13,7 @@ interface RatingAttributes {
     source: string[];
     criteria: string[];
     names: boolean;
-    style: string;
+    display_style: string;
     /** Deprecated: structured data is added as JSON-LD to single reviews. */
     schema: string;
     nothing: string;
@@ -41,7 +41,10 @@ const STYLES = [
 ];
 
 export default function Edit({ attributes, setAttributes }: EditProps) {
-    const { id, source, criteria, names, style, nothing } = attributes;
+    const { id, source, criteria, names, display_style, nothing } = attributes;
+
+    // Blocks saved before the style was renamed to display_style
+    useDisplayStyle(attributes, setAttributes);
 
     return (
         <BlockWrapper>
@@ -65,9 +68,9 @@ export default function Edit({ attributes, setAttributes }: EditProps) {
                     )}
                     <SelectControl
                         label={__('Rating Style', 'wfr')}
-                        value={style}
+                        value={display_style}
                         options={STYLES}
-                        onChange={(value: string) => setAttributes({ style: value })}
+                        onChange={(value: string) => setAttributes({ display_style: value })}
                     />
                     <ToggleControl
                         label={__('Show Rating Names', 'wfr')}

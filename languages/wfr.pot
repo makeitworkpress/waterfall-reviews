@@ -9,7 +9,7 @@ msgstr ""
 "Project-Id-Version: waterfall-reviews\n"
 "Report-Msgid-Bugs-To: https://github.com/makeitworkpress/waterfall-reviews/"
 "issues\n"
-"POT-Creation-Date: 2026-12-22 13:10+0100\n"
+"POT-Creation-Date: 2026-12-22 14:22+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -80,14 +80,14 @@ msgstr ""
 msgid "Waterfall Reviews"
 msgstr ""
 
-#: classes/views/class-blocks.php:230
+#: classes/views/class-blocks.php:317
 #: classes/views/components/class-charts.php:163
 #: classes/views/components/class-tables.php:294
 #: classes/views/elementor/class-tables.php:84 config/meta.php:118
 msgid "General"
 msgstr ""
 
-#: classes/views/class-blocks.php:230
+#: classes/views/class-blocks.php:317
 #: classes/views/components/class-charts.php:185
 #: classes/views/components/class-tables.php:294
 #: classes/views/elementor/class-tables.php:84 config/meta.php:641
@@ -188,20 +188,57 @@ msgstr ""
 msgid "Category"
 msgstr ""
 
-#: classes/views/components/class-rating.php:89
+#: classes/views/components/class-prices.php:30
+msgid "Best Price Size"
+msgstr ""
+
+#: classes/views/components/class-rating.php:40
+#: classes/views/components/class-reviews.php:43
+msgid "Rating Color"
+msgstr ""
+
+#: classes/views/components/class-rating.php:41
+msgid "Overall Rating Name Size"
+msgstr ""
+
+#: classes/views/components/class-rating.php:101
 msgid "No ratings have been found"
 msgstr ""
 
-#: classes/views/components/class-rating.php:136
+#: classes/views/components/class-rating.php:148
 msgid "Overall"
 msgstr ""
 
-#: classes/views/components/class-rating.php:146
+#: classes/views/components/class-rating.php:158
 msgid "User Rating"
 msgstr ""
 
-#: classes/views/components/class-reviews.php:223 functions/utilities.php:389
+#: classes/views/components/class-reviews.php:44
+msgid "Price Size"
+msgstr ""
+
+#: classes/views/components/class-reviews.php:230 functions/utilities.php:389
 msgid "No reviews found."
+msgstr ""
+
+#: classes/views/components/class-summary.php:29
+msgid "Summary Size"
+msgstr ""
+
+#: classes/views/components/class-summary.php:30
+msgid "Advantages and Disadvantages Background"
+msgstr ""
+
+#: classes/views/components/class-summary.php:31
+msgid "Advantages and Disadvantages Titles Size"
+msgstr ""
+
+#: classes/views/components/class-summary.php:32 config/customizer.php:632
+msgid "Advantages Icon Color"
+msgstr ""
+
+#: classes/views/components/class-summary.php:33 config/customizer.php:641
+msgid "Disadvantages Icon Color"
 msgstr ""
 
 #: classes/views/components/class-tables.php:81
@@ -1359,16 +1396,8 @@ msgid ""
 "Disadvantages."
 msgstr ""
 
-#: config/customizer.php:632
-msgid "Advantages Icon Color"
-msgstr ""
-
 #: config/customizer.php:633
 msgid "Alters the icon color in front of advantages."
-msgstr ""
-
-#: config/customizer.php:641
-msgid "Disadvantages Icon Color"
 msgstr ""
 
 #: config/customizer.php:642
@@ -2165,7 +2194,7 @@ msgstr ""
 msgid "Prices Settings"
 msgstr ""
 
-#: assets/scripts/blocks/rating/edit.tsx:49
+#: assets/scripts/blocks/rating/edit.tsx:52
 msgid "Rating Settings"
 msgstr ""
 
@@ -2238,4 +2267,8 @@ msgstr ""
 
 #: assets/scripts/blocks/summary/edit.tsx:32
 msgid "Summary Settings"
+msgstr ""
+
+#: assets/scripts/editor/PartStyles.tsx:71
+msgid "Part Styles"
 msgstr ""

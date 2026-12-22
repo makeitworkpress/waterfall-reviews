@@ -14,6 +14,12 @@ defined( 'ABSPATH' ) or die( 'Go eat veggies!' );
 abstract class Component {
 
     /**
+     * The names of block attributes for attributes of components that are reserved by WordPress for blocks.
+     * The style of a component, such as the display style of the rating, is display_style in blocks, as style holds the block supports.
+     */
+    const BLOCK_ALIASES = ['style' => 'display_style'];
+
+    /**
      * Contains the block settings, such as the title, description, icon and keywords. If empty, no block is registered.
      * @access public
      */
@@ -140,6 +146,52 @@ abstract class Component {
     }
 
     /**
+     * The parts of the block of this component that can be styled in the block editor, such as the color of an icon.
+     * Each part has a label and a type: color, background (a color or gradient) or font-size. The value is set on the block
+     * as the css custom property --wfr-{part}, together with the class wfr-has-{part}, which the styles of the plugin use.
+     *
+     * @return array The parts, as key => ['label' => '', 'type' => '']
+     */
+    public static function get_parts() {
+        return [];
+    }
+
+    /**
+     * Converts the attributes of a block into the attributes of the component, see BLOCK_ALIASES.
+     * Blocks saved before the alias was introduced may still have the attribute of the component, such as a style of text.
+     *
+     * @param array $attributes The block attributes
+     * @param array $saved      The attributes as saved in the content
+     *
+     * @return array The attributes of the component
+     */
+    public static function from_block_attributes( array $attributes, array $saved = [] ) {
+
+        foreach( self::BLOCK_ALIASES as $key => $alias ) {
+
+            // The attribute of WordPress, such as the style object of the block supports, is not an attribute of the component
+            unset( $attributes[$key] );
+
+            if( ! array_key_exists($key, static::get_atts()) ) {
+                continue;
+            }
+
+            if( isset($attributes[$alias]) ) {
+                $attributes[$key] = $attributes[$alias];
+            }
+
+            if( isset($saved[$key]) && is_string($saved[$key]) && ( ! isset($saved[$alias]) || $saved[$alias] === '' ) ) {
+                $attributes[$key] = $saved[$key];
+            }
+
+            unset( $attributes[$alias] );
+        }
+
+        return $attributes;
+
+    }
+
+    /**
      * Returns the attributes in the format used by register_block_type
      *
      * @return array The block attributes
@@ -149,6 +201,9 @@ abstract class Component {
         $attributes = [];
 
         foreach( static::get_atts() as $key => $att ) {
+
+            // Attributes that are used by WordPress for blocks, such as style for the block supports, have another name
+            $key = isset(self::BLOCK_ALIASES[$key]) ? self::BLOCK_ALIASES[$key] : $key;
 
             $attribute = ['type' => $att['type'], 'default' => $att['default']];
 
