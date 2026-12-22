@@ -41,6 +41,7 @@ class Reviews extends Component {
     public static function get_atts() {
         return [
             // Query
+            'inherit'       => ['type' => 'boolean', 'default' => false],                         // Uses the main query on review archives, such as in the archive templates of the site editor
             'number'        => ['type' => 'integer', 'default' => 3, 'min' => 1, 'max' => 100],
             'offset'        => ['type' => 'integer', 'default' => 0, 'min' => 0],
             'sort'          => ['type' => 'string', 'default' => 'date_desc', 'enum' => array_keys( wfr_get_sorting_arguments() )],
@@ -93,7 +94,7 @@ class Reviews extends Component {
                 'header_atoms'  => [
                     'title'     => [
                         'atom'          => 'title',
-                        'properties'    => ['attributes' => ['itemprop' => 'name headline', 'class' => 'entry-title'], 'tag' => $a['title'], 'link' => 'post']
+                        'properties'    => ['attributes' => ['class' => 'entry-title'], 'tag' => $a['title'], 'link' => 'post']
                     ]
                 ],
                 // False instead of an empty array, as empty arrays are merged with the defaults
@@ -151,8 +152,29 @@ class Reviews extends Component {
             $args['query_args']                 = wfr_sorting_arguments( $args['query_args'], $a['sort'] );
         }
 
+        // On review archives, the reviews of the main query are displayed, with its pagination
+        if( $a['inherit'] && self::is_reviews_archive() ) {
+            $args['query']                      = $GLOBALS['wp_query'];
+            $args['query_args']                 = [];
+            $args['pagination']                 = ['type' => 'numbers'];
+        }
+
         return $args;
 
+    }
+
+    /**
+     * Whether the main query displays reviews, such as the review archive and the archives of review categories and tags.
+     * Previews in the block editor and the filter of reviews don't have such a query.
+     *
+     * @return bool
+     */
+    public static function is_reviews_archive() {
+        if( wp_doing_ajax() || ( defined('REST_REQUEST') && REST_REQUEST ) || ! isset($GLOBALS['wp_query']) || ! $GLOBALS['wp_query'] instanceof \WP_Query ) {
+            return false;
+        }
+
+        return is_post_type_archive('reviews') || is_tax( ['reviews_category', 'reviews_tag'] );
     }
 
     /**
@@ -180,38 +202,30 @@ class Reviews extends Component {
     protected function initialize() {
 
         /**
-         * Reviews are described as JSON-LD on single reviews by Views\Schema, so lists do not add microdata for ratings and
-         * prices. As the theme does for its archives, the posts in lists are described as blog posts (with the BlogPosting
-         * scheme) or as creative works, which only describes the posts themselves.
+         * Reviews are described as JSON-LD on single reviews by Views\Schema. Lists of reviews are described by the posts molecule
+         * of WP Components, as a list (ItemList) of the reviews in the JSON-LD of the page, unless structured data is disabled for reviews.
          */
         $no_schema  = isset($this->options['scheme_post_types_disable']) && is_array($this->options['scheme_post_types_disable']) ? $this->options['scheme_post_types_disable'] : [];
-        $scheme     = isset($this->options['review_scheme']) && $this->options['review_scheme'] ? $this->options['review_scheme'] : 'CreativeWork';
         $schema     = ! in_array( 'reviews', $no_schema, true );
-        $blog       = $schema && $scheme === 'BlogPosting';
 
         // Our default parameters
         $this->params   = WP_Components\Build::multi_parse_args( $this->params, [
             'ajax'              => true,
             'attributes'        => [
                 'class'         => 'wfr-reviews-component',
-                'data'          => ['id' => 'wfr-reviews-component'],
-                'itemscope'     => '',
-                'itemtype'      => ''
+                'data'          => ['id' => 'wfr-reviews-component']
             ],
             'none'              => isset($this->layout['reviews_archive_content_none']) && $this->layout['reviews_archive_content_none'] ? $this->layout['reviews_archive_content_none'] : __('No reviews found.', 'wfr'),
             'post_properties'   => [
                 'attributes'    => [
-                    'itemprop'  => $blog ? 'blogPost' : '',
-                    'itemtype'  => $blog ? 'http://schema.org/BlogPosting' : 'http://schema.org/CreativeWork',
                     'style'     => ['min-height' => isset($this->layout['reviews_archive_content_height']) && $this->layout['reviews_archive_content_height'] ? $this->layout['reviews_archive_content_height'] . 'px;' : '']
 
                 ],
-                'blog_schema'   => $blog,
                 'content_atoms' => isset($this->layout['reviews_archive_content_content']) && $this->layout['reviews_archive_content_content'] == 'excerpt' ? ['content' => ['atom' => 'content', 'properties' => ['type' => 'excerpt']]] : [],
                 'footer_atoms'  => [],
                 'grid'          => isset($this->layout['reviews_archive_content_columns']) && $this->layout['reviews_archive_content_columns'] ? $this->layout['reviews_archive_content_columns'] : 'third',
                 'header_atoms'  => [
-                    'title'     => ['atom' => 'title', 'properties' => ['attributes' => ['itemprop' => 'name headline', 'class' => 'entry-title'], 'tag' => 'h2', 'link' => 'post']]
+                    'title'     => ['atom' => 'title', 'properties' => ['attributes' => ['class' => 'entry-title'], 'tag' => 'h2', 'link' => 'post']]
                 ],
                 'image'         => [
                     'attributes' => [
@@ -233,7 +247,7 @@ class Reviews extends Component {
             'price'         => isset($this->layout['reviews_archive_content_price']) && $this->layout['reviews_archive_content_price'] ? true : false,   // Displays the price
             'price_button'  => isset($this->layout['reviews_archive_content_price_button']) && $this->layout['reviews_archive_content_price_button'] ? $this->layout['reviews_archive_content_price_button'] : '',           // Displays the button to one supplier
             'rating'        => isset($this->layout['reviews_archive_content_rating']) && $this->layout['reviews_archive_content_rating'] ? true : false,                                                  // Displays the rating within a review
-            'schema'        => $schema,   // The microdata of the posts molecule
+            'schema'        => $schema,   // Adds the reviews as a list to the structured data (JSON-LD) of the page
             'summary'       => isset($this->layout['reviews_archive_content_summary']) && $this->layout['reviews_archive_content_summary'] ? true : false,                                                 // Adds the summary of our review
             'query'         => '',
             'query_args'     => [
@@ -380,7 +394,7 @@ class Reviews extends Component {
         }
 
         WP_Components\Build::atom( 'meta', [
-            'attributes'  => ['itemprop' => $this->params['schema'] ? 'description' : '', 'class' => 'wfr-item-summary'],
+            'attributes'  => ['class' => 'wfr-item-summary'],
             'key'         => 'summary',
         ] );
 

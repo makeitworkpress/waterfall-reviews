@@ -12,6 +12,7 @@ Waterfall Reviews adds a review post type to the [Waterfall theme](https://githu
 - [Installation and updates](#installation-and-updates)
 - [Features](#features)
 - [Gutenberg blocks](#gutenberg-blocks)
+- [Block themes](#block-themes)
 - [Shortcodes](#shortcodes)
 - [Widgets](#widgets)
 - [Settings](#settings)
@@ -119,7 +120,7 @@ Review archives and category archives use the reviews component, with the price,
 
 ### Structured data
 
-`Views\Schema` adds the reviewed item as schema.org JSON-LD to the head of single reviews, following the guidelines of Google for review snippets, product snippets and pros and cons:
+`Views\Schema` adds the reviewed item as schema.org JSON-LD to single reviews, following the guidelines of Google for review snippets, product snippets and pros and cons. The item is added to the JSON-LD graph of the Waterfall theme (see the Structured data section of WP Components), as the `mainEntity` of the webpage. Without that graph, it is printed as a separate script in the footer.
 
 - The type of the item is chosen under *Rating Scheme*: `Product`, `Book`, `Movie`, `Game` or `CreativeWork`. *Article* and *Blog Post* describe the page itself rather than the reviewed item, so the item is a `CreativeWork` for these. The item has a `name` (the *Product Reviewed*, or the title), an `image` (the featured image and the logo) and a `description` (the summary, or the excerpt).
 - The `review` of the editor has the `reviewRating` (`ratingValue`, `bestRating` as the maximum rating, `worstRating`), the `author`, the publisher, `datePublished` and `dateModified`, and the advantages and disadvantages as `positiveNotes` and `negativeNotes`. When visitors influence the overall rating, the rating of the editor without that influence is used. When only visitors rate (*Rating Calculation*), the review has no rating of its own. A review without a rating, advantages and disadvantages is left out.
@@ -128,7 +129,7 @@ Review archives and category archives use the reviews component, with the price,
 
 There is no output for password protected reviews, or when reviews are excluded from structured data in the theme settings. Change or remove the data with the `wfr_review_schema` filter, for example when an SEO plugin already adds review markup.
 
-The page itself keeps the microdata of the theme: a `CreativeWork`, an `Article` with the *Article* scheme, or a `BlogPosting` with the *Blog Post* scheme. Ratings, prices, summaries and comments no longer add microdata, so the review is not described twice. Lists of reviews, such as archives, only describe the posts, as blog posts or creative works, without ratings or prices: rich results for reviews are only shown for pages about a single item, so archives do not get review data. The `schema` attribute of the prices, rating and summary blocks and widgets is deprecated and has no effect.
+The theme describes the page itself: a `WebPage`, an `Article` with the *Article* scheme, or a `BlogPosting` with the *Blog Post* scheme. Ratings, prices, summaries and comments don't add structured data of their own, so the review is not described twice. Lists of reviews, such as archives, are described as a list (`ItemList`) of the reviews, without ratings or prices: rich results for reviews are only shown for pages about a single item, so archives do not get review data. No microdata is used. The `schema` attribute of the prices, rating and summary blocks and widgets is deprecated and has no effect.
 
 ### ElasticPress
 
@@ -145,11 +146,27 @@ All blocks are in the *Waterfall Reviews* category, are rendered on the server, 
 | `wfr/filter` | A filter for a list of reviews on the same page. | `target`, `category`, `instant`, `search`, `search_placeholder`, `sort`, `price`, `rating`, `taxonomy`, `label`, and a label for each field |
 | `wfr/prices` | The prices of a review, with buttons to suppliers. | `id`, `best`, `single`, `button`, `button_label`, `names` (`schema` is deprecated) |
 | `wfr/rating` | The overall, visitor or criteria ratings of a review. | `id`, `source` (`overall`, `users`, `criteria`), `criteria`, `names`, `style`, `nothing` (`schema` is deprecated) |
-| `wfr/reviews` | A grid or list of reviews. | `number` (1 to 100, default 3), `offset`, `sort`, `categories`, `tags`, `include`, `exclude`, `pagination`, `view`, `grid`, `title`, `height`, `target`, `button`, `excerpt`, `price`, `price_button`, `rating`, `summary`, `image`, `featured` (`standard`, `logo`), `image_enlarge`, `image_float`, `image_size` |
+| `wfr/reviews` | A grid or list of reviews. | `inherit` (use the main query on review archives, default false), `number` (1 to 100, default 3), `offset`, `sort`, `categories`, `tags`, `include`, `exclude`, `pagination`, `view`, `grid`, `title`, `height`, `target`, `button`, `excerpt`, `price`, `price_button`, `rating`, `summary`, `image`, `featured` (`standard`, `logo`), `image_enlarge`, `image_float`, `image_size` |
 | `wfr/summary` | The summary, advantages and disadvantages of a review. | `id`, `summary`, `details`, `advantages_title`, `disadvantages_title` (`schema` is deprecated) |
 | `wfr/tables` | The properties and attributes of one or more reviews in a (comparison) table. | `reviews`, `categories`, `tags`, `groups`, `properties`, `attributes`, `form`, `label`, `load`, `price`, `price_label`, `title`, `view` (`table`, `tabs`), `weight` |
 
 The attributes and their defaults are defined in the `get_atts()` method of each component in `classes/views/components/`.
+
+## Block themes
+
+When Waterfall runs as a block theme (Block Theme under the theme settings, General), the plugin adds block templates for reviews. They follow the default lay-out of reviews in the classic theme, and can be changed in the site editor, under Appearance, Editor, Templates.
+
+| Template | Used for | Contents |
+| --- | --- | --- |
+| Single Review (`single-reviews`) | Single reviews | Title, featured image and prices, then the rating, summary and content, then the comments. |
+| Reviews Archive (`archive-reviews`) | The review archive | The archive title and the reviews of the archive (`wfr/reviews` with `inherit`), with pagination. |
+| Review Category Archive (`taxonomy-reviews_category`), Review Tag Archive (`taxonomy-reviews_tag`) | Review categories and tags | As the reviews archive. |
+
+The templates are in `templates/blocks/` and are registered with `register_block_template()`. Templates and template parts of the theme or a child theme with the same name take precedence, and changes made in the site editor are saved by WordPress.
+
+- **Customizer:** block themes don't use the customizer, so the plugin does not add its customizer settings there, and the saved settings are not applied. The views use the defaults of the settings instead, such as for the elements of the reviews archive. The saved settings are kept, and apply again when the classic theme is used.
+- **Manual editing:** blocks with the class `wfr-automatic`, such as the rating and summary in the Single Review template, are not displayed for reviews with *Manual Templating* enabled.
+- **Theme hooks:** the hooks of the classic theme, such as `waterfall_before_reviews_content`, are not used by block templates. Add the blocks of the plugin to the templates instead.
 
 ## Shortcodes
 
@@ -284,6 +301,7 @@ The defaults of these settings are defined in `wfr_get_layout_defaults()`. They 
 | `wfr_review_schema` | `array $schema`, `int $id` | The JSON-LD of a single review. Return an empty array to remove it. |
 | `wfr_currency_codes` | `array $codes` | Maps currency symbols to ISO 4217 codes for structured data, such as `['€' => 'EUR']`. |
 | `wfr_layout_defaults` | `array $defaults` | The default customizer values for reviews. |
+| `wfr_block_templates` | `array $templates` | The block templates for block themes, as `slug => ['file', 'title', 'description']`. The file is the name of a template in `templates/blocks/`. |
 | `wfr_block_settings` | `array $settings`, `string $name` | The settings passed to `register_block_type()` for `wfr/{$name}`. |
 | `wfr_components_template_{$component}` | `string $path` | The template file of a component. `{$component}` is `charts`, `filter`, `prices`, `rating`, `summary` or `tables`. The default templates are in `templates/components/`. |
 | `wfr_components_props_{$component}` | `array $props`, `array $params` | The properties passed to the template of a component, and the parameters of the component. |
@@ -441,6 +459,7 @@ waterfall-reviews/
 │   ├── utilities.php         Utility functions (wfr_*)
 │   └── deprecated.php        Deprecated classes and functions, kept for backwards compatibility
 ├── languages/                Translation template (wfr.pot)
+├── templates/blocks/         Block templates for block themes
 ├── templates/components/     Templates of the components
 └── vendor/                   Composer dependencies (WP Updater)
 ```
@@ -453,6 +472,8 @@ More documentation is available in the [wiki](https://github.com/makeitworkpress
 
 **0.3.1**
 
+- The reviewed item is added to the JSON-LD graph of the theme, as the main entity of the webpage. Lists of reviews no longer pass microdata attributes, as WP Components and the theme use JSON-LD.
+- Block templates for single reviews and the review archives in block themes, such as Waterfall with its block theme enabled. See [Block themes](#block-themes). The `wfr/reviews` block and the reviews component support `inherit`, which displays the reviews of the main query on review archives. Adds the `wfr_block_templates` filter.
 - Gutenberg blocks and Elementor widgets for all components, which share one attribute schema with the shortcodes.
 - Security: escaped templates, chart data limited to selectable meta keys, and private, draft and password protected reviews are no longer exposed through blocks, shortcodes, widgets or AJAX actions.
 - Fixes for the score calculation, pagination and sorting of filtered reviews, prices, similar reviews, the customizer preview and the translations folder. The reviews shortcode supports `height`.

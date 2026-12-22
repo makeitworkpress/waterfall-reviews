@@ -4,7 +4,8 @@
  * engines can show review snippets, pros and cons and prices in their results.
  *
  * The reviewed item has the type that is chosen under Rating Scheme in the theme options. The Article and BlogPosting
- * schemes describe the page itself, which is done by the microdata of the theme, so the item is a CreativeWork for these.
+ * schemes describe the page itself, which is done by the structured data of the theme, so the item is a CreativeWork for these.
+ * Within the JSON-LD graph of the theme (see WP Components Schema), the item is added as the main entity of the webpage.
  * The review of the editor contains the rating and the advantages and disadvantages (positiveNotes and negativeNotes),
  * the visitor ratings are added as an AggregateRating and the prices as offers.
  *
@@ -27,7 +28,7 @@ class Schema extends \Waterfall_Reviews\Base {
      */
     protected function register() {
         $this->actions = [
-            ['wp_head', 'output']
+            ['wp_footer', 'output', 6] // After the theme adds the webpage (priority 5), before the graph is printed (priority 20)
         ];
     }
 
@@ -49,6 +50,22 @@ class Schema extends \Waterfall_Reviews\Base {
         $schema = apply_filters( 'wfr_review_schema', self::get_schema( get_queried_object_id() ), get_queried_object_id() );
 
         if( ! $schema ) {
+            return;
+        }
+
+        // The item is the main entity of the webpage in the JSON-LD graph of the theme
+        if( class_exists('MakeitWorkPress\WP_Components\Schema') && \MakeitWorkPress\WP_Components\Schema::is_enabled() ) {
+            unset( $schema['@context'] );
+            $item = \MakeitWorkPress\WP_Components\Schema::add( $schema );
+
+            if( $item ) {
+                \MakeitWorkPress\WP_Components\Schema::add( [
+                    '@id'           => \MakeitWorkPress\WP_Components\Schema::current_url() . '#webpage',
+                    '@type'         => 'WebPage',
+                    'mainEntity'    => \MakeitWorkPress\WP_Components\Schema::reference( $item )
+                ] );
+            }
+
             return;
         }
 

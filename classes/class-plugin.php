@@ -156,9 +156,15 @@ class Plugin {
             'Waterfall_Reviews\Views\Blocks',
             'Waterfall_Reviews\Views\Schema',
             'Waterfall_Reviews\Views\Shortcodes',
+            'Waterfall_Reviews\Views\Templates',
             'Waterfall_Reviews\Views\Archive_Reviews',
             'Waterfall_Reviews\Views\Single_Reviews'
         ];
+
+        // Block themes, such as Waterfall with its block theme enabled, use the site editor instead of the customizer
+        if( wp_is_block_theme() ) {
+            $modules = array_diff( $modules, ['Waterfall_Reviews\Controllers\Customizer'] );
+        }
 
         foreach( $modules as $module ) {
 
@@ -186,8 +192,8 @@ class Plugin {
             $configurations['options']['options']       = $options;
         }
 
-        // Add customizer settings
-        if( is_customize_preview() ) {
+        // Add customizer settings, which are not used by block themes
+        if( is_customize_preview() && ! wp_is_block_theme() ) {
             require( WFR_PATH . 'config/customizer.php' );
 
             foreach( ['colors_panel' => $colors_panel, 'layout_panel' => $layout_panel, 'typography_panel' => $typography_panel] as $panel => $settings ) {

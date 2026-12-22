@@ -9,7 +9,7 @@ msgstr ""
 "Project-Id-Version: waterfall-reviews\n"
 "Report-Msgid-Bugs-To: https://github.com/makeitworkpress/waterfall-reviews/"
 "issues\n"
-"POT-Creation-Date: 2026-12-21 10:37+0100\n"
+"POT-Creation-Date: 2026-12-22 13:10+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,77 +18,79 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: classes/class-ajax.php:54
-msgid "Your session has expired. Please reload the page."
-msgstr ""
-
-#: classes/class-ajax.php:131
-msgid "Select at least one review."
-msgstr ""
-
-#: classes/class-plugin.php:119
-msgid "The overall rating of the review."
-msgstr ""
-
-#: classes/class-plugin.php:120
-msgid "The average rating given by visitors."
-msgstr ""
-
-#: classes/class-plugin.php:122
-msgid "The best or lowest price of the review, calculated from the prices."
-msgstr ""
-
-#: classes/class-plugin.php:132
-#, php-format
-msgid "The rating for %s."
-msgstr ""
-
-#: classes/class-plugin.php:134
-#, php-format
-msgid "The average visitor rating for %s."
-msgstr ""
-
-#: classes/class-plugin.php:150
-msgid "The text shown before the price, such as \"From\"."
-msgstr ""
-
-#: classes/class-plugin.php:151
-msgid "The currency of the price."
-msgstr ""
-
-#: classes/class-plugin.php:152
-msgid "The unit of the price, such as \"per month\"."
-msgstr ""
-
-#: classes/class-plugin.php:186
+#: classes/class-plugin.php:111
 msgid ""
 "The Waterfall theme is not present or activated. The Waterfall Reviews "
 "plugin requires the Waterfall theme to function."
 msgstr ""
 
-#: classes/views/class-archive-reviews.php:81
+#: classes/controllers/class-ajax.php:55
+msgid "Your session has expired. Please reload the page."
+msgstr ""
+
+#: classes/controllers/class-ajax.php:132
+msgid "Select at least one review."
+msgstr ""
+
+#: classes/controllers/class-reviews.php:39
+msgid "The overall rating of the review."
+msgstr ""
+
+#: classes/controllers/class-reviews.php:40
+msgid "The average rating given by visitors."
+msgstr ""
+
+#: classes/controllers/class-reviews.php:42
+msgid "The best or lowest price of the review, calculated from the prices."
+msgstr ""
+
+#. translators: %s: name of the rating criteria
+#: classes/controllers/class-reviews.php:52
+#, php-format
+msgid "The rating for %s."
+msgstr ""
+
+#. translators: %s: name of the rating criteria
+#: classes/controllers/class-reviews.php:54
+#, php-format
+msgid "The average visitor rating for %s."
+msgstr ""
+
+#: classes/controllers/class-reviews.php:70
+msgid "The text shown before the price, such as \"From\"."
+msgstr ""
+
+#: classes/controllers/class-reviews.php:71
+msgid "The currency of the price."
+msgstr ""
+
+#: classes/controllers/class-reviews.php:72
+msgid "The unit of the price, such as \"per month\"."
+msgstr ""
+
+#: classes/views/class-archive-reviews.php:79
 msgid "List"
 msgstr ""
 
-#: classes/views/class-archive-reviews.php:82
+#: classes/views/class-archive-reviews.php:80
 msgid "Compare"
 msgstr ""
 
-#: classes/views/class-blocks.php:62
+#: classes/views/class-blocks.php:63
 msgid "Waterfall Reviews"
 msgstr ""
 
-#: classes/views/class-blocks.php:204
+#: classes/views/class-blocks.php:230
 #: classes/views/components/class-charts.php:163
-#: classes/views/components/class-tables.php:289
-#: classes/views/elementor/class-tables.php:75 config/meta.php:118
+#: classes/views/components/class-tables.php:294
+#: classes/views/elementor/class-tables.php:84 config/meta.php:118
 msgid "General"
 msgstr ""
 
-#: classes/views/class-blocks.php:204
+#: classes/views/class-blocks.php:230
 #: classes/views/components/class-charts.php:185
-#: classes/views/components/class-tables.php:289
-#: classes/views/elementor/class-tables.php:75 config/meta.php:641
+#: classes/views/components/class-tables.php:294
+#: classes/views/elementor/class-tables.php:84 config/meta.php:641
 #: config/options.php:183
 msgid "Properties"
 msgstr ""
@@ -114,17 +116,41 @@ msgstr ""
 msgid "Get"
 msgstr ""
 
-#: classes/views/class-single-reviews.php:486
+#: classes/views/class-single-reviews.php:463
 #: classes/views/components/class-charts.php:175
 #: classes/views/components/class-charts.php:179
-#: classes/views/components/class-tables.php:315
+#: classes/views/components/class-tables.php:320
 #: classes/views/elementor/class-rating.php:43 config/meta.php:123
 msgid "Overall Rating"
 msgstr ""
 
-#: classes/views/class-single-reviews.php:502
+#: classes/views/class-single-reviews.php:471
 #, php-format
 msgid "%s Rating"
+msgstr ""
+
+#: classes/views/class-templates.php:39
+msgid "Displays the reviews of a review archive."
+msgstr ""
+
+#: classes/views/class-templates.php:42
+msgid "Single Review"
+msgstr ""
+
+#: classes/views/class-templates.php:42
+msgid "Displays a single review, with its rating and summary."
+msgstr ""
+
+#: classes/views/class-templates.php:43
+msgid "Reviews Archive"
+msgstr ""
+
+#: classes/views/class-templates.php:44
+msgid "Review Category Archive"
+msgstr ""
+
+#: classes/views/class-templates.php:45
+msgid "Review Tag Archive"
 msgstr ""
 
 #: classes/views/components/class-charts.php:101
@@ -134,7 +160,7 @@ msgstr ""
 #: classes/views/components/class-charts.php:165
 #: classes/views/components/class-charts.php:169
 #: classes/views/components/class-filter.php:79
-#: classes/views/components/class-tables.php:315 config/meta.php:276
+#: classes/views/components/class-tables.php:320 config/meta.php:276
 #: config/meta.php:334
 msgid "Price"
 msgstr ""
@@ -146,7 +172,7 @@ msgid "Rating"
 msgstr ""
 
 #: classes/views/components/class-filter.php:76
-#: classes/views/elementor/class-filter.php:38
+#: classes/views/elementor/class-filter.php:47
 msgid "Filter"
 msgstr ""
 
@@ -158,7 +184,7 @@ msgstr ""
 msgid "Sort by"
 msgstr ""
 
-#: classes/views/components/class-filter.php:90 config/general.php:73
+#: classes/views/components/class-filter.php:90 config/general.php:48
 msgid "Category"
 msgstr ""
 
@@ -166,15 +192,15 @@ msgstr ""
 msgid "No ratings have been found"
 msgstr ""
 
-#: classes/views/components/class-rating.php:138
+#: classes/views/components/class-rating.php:136
 msgid "Overall"
 msgstr ""
 
-#: classes/views/components/class-rating.php:148
+#: classes/views/components/class-rating.php:146
 msgid "User Rating"
 msgstr ""
 
-#: classes/views/components/class-reviews.php:195 functions/utilities.php:388
+#: classes/views/components/class-reviews.php:223 functions/utilities.php:389
 msgid "No reviews found."
 msgstr ""
 
@@ -182,7 +208,7 @@ msgstr ""
 msgid "Select at least 2 items to compare"
 msgstr ""
 
-#: classes/views/components/class-tables.php:483
+#: classes/views/components/class-tables.php:488
 msgid "(weighted)"
 msgstr ""
 
@@ -233,9 +259,9 @@ msgid "Selector Label"
 msgstr ""
 
 #: classes/views/elementor/class-charts.php:73
-#: classes/views/elementor/class-filter.php:59
-#: classes/views/elementor/class-tables.php:67
-#: classes/views/elementor/class-tables.php:81
+#: classes/views/elementor/class-filter.php:68
+#: classes/views/elementor/class-tables.php:76
+#: classes/views/elementor/class-tables.php:90
 msgid "Leave empty to use the default label."
 msgstr ""
 
@@ -244,7 +270,7 @@ msgid "Default Option Label"
 msgstr ""
 
 #: classes/views/elementor/class-charts.php:75
-#: classes/views/elementor/class-tables.php:75
+#: classes/views/elementor/class-tables.php:84
 msgid "Limit to Groups"
 msgstr ""
 
@@ -254,8 +280,8 @@ msgstr ""
 
 #: classes/views/elementor/class-charts.php:79
 #: classes/views/elementor/class-reviews.php:33
-#: classes/views/elementor/class-tables.php:61 config/customizer.php:567
-#: config/general.php:47
+#: classes/views/elementor/class-tables.php:70 config/customizer.php:567
+#: config/general.php:32
 msgid "Reviews"
 msgstr ""
 
@@ -264,12 +290,12 @@ msgid "Only Include These Reviews"
 msgstr ""
 
 #: classes/views/elementor/class-charts.php:82
-#: classes/views/elementor/class-tables.php:64
+#: classes/views/elementor/class-tables.php:73
 msgid "Review Categories"
 msgstr ""
 
 #: classes/views/elementor/class-charts.php:83
-#: classes/views/elementor/class-tables.php:65
+#: classes/views/elementor/class-tables.php:74
 msgid "Review Tags"
 msgstr ""
 
@@ -277,69 +303,69 @@ msgstr ""
 msgid "Reviews Filter"
 msgstr ""
 
-#: classes/views/elementor/class-filter.php:40
+#: classes/views/elementor/class-filter.php:49
 msgid "Reviews Target ID"
 msgstr ""
 
-#: classes/views/elementor/class-filter.php:40
+#: classes/views/elementor/class-filter.php:49
 msgid ""
 "The filter updates the Reviews widget with the same Target ID on this page."
 msgstr ""
 
-#: classes/views/elementor/class-filter.php:41
+#: classes/views/elementor/class-filter.php:50
 msgid "Only Filter Within Category"
 msgstr ""
 
-#: classes/views/elementor/class-filter.php:41
+#: classes/views/elementor/class-filter.php:50
 msgid "All categories"
 msgstr ""
 
-#: classes/views/elementor/class-filter.php:41
+#: classes/views/elementor/class-filter.php:50
 msgid "On review category archives, the current category is used."
 msgstr ""
 
-#: classes/views/elementor/class-filter.php:42
+#: classes/views/elementor/class-filter.php:51
 msgid "Instant Filtering"
 msgstr ""
 
-#: classes/views/elementor/class-filter.php:42
+#: classes/views/elementor/class-filter.php:51
 msgid "Filters as soon as a field changes, without a filter button."
 msgstr ""
 
-#: classes/views/elementor/class-filter.php:43
+#: classes/views/elementor/class-filter.php:52
 msgid "Filter Button Label"
 msgstr ""
 
-#: classes/views/elementor/class-filter.php:47
+#: classes/views/elementor/class-filter.php:56
 msgid "Filter Fields"
 msgstr ""
 
-#: classes/views/elementor/class-filter.php:50
+#: classes/views/elementor/class-filter.php:59
 msgid "Search Field"
 msgstr ""
 
-#: classes/views/elementor/class-filter.php:51
+#: classes/views/elementor/class-filter.php:60
 msgid "Sorting Field"
 msgstr ""
 
-#: classes/views/elementor/class-filter.php:52
+#: classes/views/elementor/class-filter.php:61
 msgid "Price Field"
 msgstr ""
 
-#: classes/views/elementor/class-filter.php:53
+#: classes/views/elementor/class-filter.php:62
 msgid "Rating Field"
 msgstr ""
 
-#: classes/views/elementor/class-filter.php:54
+#: classes/views/elementor/class-filter.php:63
 msgid "Category Field"
 msgstr ""
 
-#: classes/views/elementor/class-filter.php:59
+#: classes/views/elementor/class-filter.php:68
 #, php-format
 msgid "Label for %s"
 msgstr ""
 
-#: classes/views/elementor/class-filter.php:62
+#: classes/views/elementor/class-filter.php:71
 msgid "Placeholder for Search Field"
 msgstr ""
 
@@ -380,18 +406,7 @@ msgid ""
 "itself has preference."
 msgstr ""
 
-#: classes/views/elementor/class-prices.php:46
-#: classes/views/elementor/class-summary.php:45
-msgid "Add Schema.org Markup"
-msgstr ""
-
-#: classes/views/elementor/class-prices.php:46
-msgid ""
-"Only enable this if the review template does not add offer markup already."
-msgstr ""
-
 #: classes/views/elementor/class-rating.php:22
-#: classes/views/elementor/class-rating.php:66
 msgid "Review Rating"
 msgstr ""
 
@@ -459,25 +474,8 @@ msgstr ""
 msgid "Leave empty to use the default text."
 msgstr ""
 
-#: classes/views/elementor/class-rating.php:63
-msgid "Schema.org Markup"
-msgstr ""
-
-#: classes/views/elementor/class-rating.php:64
-msgid "None"
-msgstr ""
-
-#: classes/views/elementor/class-rating.php:65
-msgid "Aggregate Rating"
-msgstr ""
-
-#: classes/views/elementor/class-rating.php:67
-msgid ""
-"Only add markup if the review template does not add rating markup already."
-msgstr ""
-
 #: classes/views/elementor/class-reviews.php:58
-#: classes/views/elementor/class-tables.php:74
+#: classes/views/elementor/class-tables.php:83
 msgid "Display"
 msgstr ""
 
@@ -544,8 +542,8 @@ msgstr ""
 #: classes/views/elementor/class-reviews.php:169
 #: classes/views/elementor/class-reviews.php:181
 #: classes/views/elementor/class-reviews.php:228
-#: classes/views/elementor/class-reviews.php:354
-#: classes/views/elementor/class-widget.php:69
+#: classes/views/elementor/class-reviews.php:336
+#: classes/views/elementor/class-widget.php:70
 msgid "Yes"
 msgstr ""
 
@@ -554,8 +552,8 @@ msgstr ""
 #: classes/views/elementor/class-reviews.php:170
 #: classes/views/elementor/class-reviews.php:182
 #: classes/views/elementor/class-reviews.php:229
-#: classes/views/elementor/class-reviews.php:355
-#: classes/views/elementor/class-widget.php:70
+#: classes/views/elementor/class-reviews.php:337
+#: classes/views/elementor/class-widget.php:71
 msgid "No"
 msgstr ""
 
@@ -634,70 +632,73 @@ msgstr ""
 msgid "Query"
 msgstr ""
 
-#: classes/views/elementor/class-reviews.php:266
+#: classes/views/elementor/class-reviews.php:263
 msgid "Number of Reviews to Display"
 msgstr ""
 
-#: classes/views/elementor/class-reviews.php:276
+#: classes/views/elementor/class-reviews.php:264
 msgid "Reviews Offset"
 msgstr ""
 
-#: classes/views/elementor/class-reviews.php:277
+#: classes/views/elementor/class-reviews.php:264
 msgid ""
 "The offset is the number of reviews skipped at the beginning of the list."
 msgstr ""
 
-#: classes/views/elementor/class-reviews.php:287
+#: classes/views/elementor/class-reviews.php:269
 msgid "Exclude"
 msgstr ""
 
-#: classes/views/elementor/class-reviews.php:287
+#: classes/views/elementor/class-reviews.php:269
 msgid "Include"
 msgstr ""
 
-#: classes/views/elementor/class-reviews.php:291
+#: classes/views/elementor/class-reviews.php:273
 #, php-format
 msgid "Reviews to %s"
 msgstr ""
 
-#: classes/views/elementor/class-reviews.php:307
+#: classes/views/elementor/class-reviews.php:289
 msgid "Ordering of Reviews"
 msgstr ""
 
-#: classes/views/elementor/class-reviews.php:316
+#: classes/views/elementor/class-reviews.php:298
 msgid "Displays reviews from the selected categories"
 msgstr ""
 
-#: classes/views/elementor/class-reviews.php:317
+#: classes/views/elementor/class-reviews.php:299
 msgid "Reviews Category"
 msgstr ""
 
-#: classes/views/elementor/class-reviews.php:321
+#: classes/views/elementor/class-reviews.php:303
 msgid "Displays reviews from the selected tags"
 msgstr ""
 
-#: classes/views/elementor/class-reviews.php:322
+#: classes/views/elementor/class-reviews.php:304
 msgid "Reviews Tag"
 msgstr ""
 
-#: classes/views/elementor/class-reviews.php:351
+#: classes/views/elementor/class-reviews.php:333
 msgid "Show Pagination"
 msgstr ""
 
-#: classes/views/elementor/class-reviews.php:364
+#: classes/views/elementor/class-reviews.php:346
 msgid "Element Styling"
 msgstr ""
 
-#: classes/views/elementor/class-reviews.php:372
+#: classes/views/elementor/class-reviews.php:354
 msgid "Minimum Height in Pixel"
 msgstr ""
 
-#: classes/views/elementor/class-reviews.php:373
+#: classes/views/elementor/class-reviews.php:355
 msgid "Optional minimum height for a review in pixels."
 msgstr ""
 
-#: classes/views/elementor/class-reviews.php:390
-msgid "Title Typography"
+#: classes/views/elementor/class-reviews.php:368
+#: classes/views/widgets/class-filter.php:24
+#: classes/views/widgets/class-prices.php:33
+#: classes/views/widgets/class-similar.php:30
+msgid "Title"
 msgstr ""
 
 #: classes/views/elementor/class-summary.php:22 config/meta.php:160
@@ -725,105 +726,134 @@ msgstr ""
 msgid "Disadvantages Title"
 msgstr ""
 
-#: classes/views/elementor/class-summary.php:45
-msgid ""
-"Only enable this if the review template does not add review markup already."
-msgstr ""
-
 #: classes/views/elementor/class-tables.php:22
 msgid "Review Tables"
 msgstr ""
 
-#: classes/views/elementor/class-tables.php:63
+#: classes/views/elementor/class-tables.php:72
 msgid "Reviews to Display"
 msgstr ""
 
-#: classes/views/elementor/class-tables.php:63
+#: classes/views/elementor/class-tables.php:72
 msgid ""
 "Leave empty to display all reviews (from the categories and tags below)."
 msgstr ""
 
-#: classes/views/elementor/class-tables.php:66
+#: classes/views/elementor/class-tables.php:75
 msgid "Let Visitors Select Reviews"
 msgstr ""
 
-#: classes/views/elementor/class-tables.php:66
+#: classes/views/elementor/class-tables.php:75
 msgid "Shows a form to select at least two reviews to compare."
 msgstr ""
 
-#: classes/views/elementor/class-tables.php:67
+#: classes/views/elementor/class-tables.php:76
 msgid "Selection Label"
 msgstr ""
 
-#: classes/views/elementor/class-tables.php:68
+#: classes/views/elementor/class-tables.php:77
 msgid "Load the Table Directly"
 msgstr ""
 
-#: classes/views/elementor/class-tables.php:68
+#: classes/views/elementor/class-tables.php:77
 msgid "If disabled, the table is only loaded after visitors select reviews."
 msgstr ""
 
-#: classes/views/elementor/class-tables.php:72
+#: classes/views/elementor/class-tables.php:81
 msgid "Table Contents"
 msgstr ""
 
-#: classes/views/elementor/class-tables.php:74
+#: classes/views/elementor/class-tables.php:83
 msgid "Complete Table"
 msgstr ""
 
-#: classes/views/elementor/class-tables.php:74
+#: classes/views/elementor/class-tables.php:83
 msgid "Tabs per Group"
 msgstr ""
 
-#: classes/views/elementor/class-tables.php:75
+#: classes/views/elementor/class-tables.php:84
 msgid "Leave empty to show all groups."
 msgstr ""
 
-#: classes/views/elementor/class-tables.php:76
+#: classes/views/elementor/class-tables.php:85
 msgid "Limit to Properties"
 msgstr ""
 
-#: classes/views/elementor/class-tables.php:76
+#: classes/views/elementor/class-tables.php:85
 msgid "Leave empty to show all properties."
 msgstr ""
 
-#: classes/views/elementor/class-tables.php:77
+#: classes/views/elementor/class-tables.php:86
 msgid "Limit to Criteria Attributes"
 msgstr ""
 
-#: classes/views/elementor/class-tables.php:77
+#: classes/views/elementor/class-tables.php:86
 msgid "Leave empty to show all attributes."
 msgstr ""
 
-#: classes/views/elementor/class-tables.php:78
+#: classes/views/elementor/class-tables.php:87
 msgid "Show Review Titles"
 msgstr ""
 
-#: classes/views/elementor/class-tables.php:79
+#: classes/views/elementor/class-tables.php:88
 msgid "Show Price Weighted Values"
 msgstr ""
 
-#: classes/views/elementor/class-tables.php:80
+#: classes/views/elementor/class-tables.php:89
 msgid "Show Price Buttons"
 msgstr ""
 
-#: classes/views/elementor/class-tables.php:81
+#: classes/views/elementor/class-tables.php:90
 msgid "Price Button Label"
 msgstr ""
 
-#: classes/views/elementor/class-widget.php:154 config/general.php:48
+#: classes/views/elementor/class-widget.php:180 config/general.php:33
 msgid "Review"
 msgstr ""
 
-#: classes/views/elementor/class-widget.php:155
+#: classes/views/elementor/class-widget.php:181
 msgid "The review to display. Uses the current review by default."
 msgstr ""
 
-#: classes/views/elementor/class-widget.php:159
+#: classes/views/elementor/class-widget.php:185
 msgid "Current review"
 msgstr ""
 
-#: classes/views/elementor/class-widget.php:229
+#: classes/views/elementor/class-widget.php:201
+#, php-format
+msgid "%s Color"
+msgstr ""
+
+#: classes/views/elementor/class-widget.php:209
+#, php-format
+msgid "%s Typography"
+msgstr ""
+
+#: classes/views/elementor/class-widget.php:224
+msgid "Background"
+msgstr ""
+
+#: classes/views/elementor/class-widget.php:230
+msgid "Padding"
+msgstr ""
+
+#: classes/views/elementor/class-widget.php:239
+msgid "Border"
+msgstr ""
+
+#: classes/views/elementor/class-widget.php:244
+msgid "Border Radius"
+msgstr ""
+
+#: classes/views/elementor/class-widget.php:252
+msgid "Box Shadow"
+msgstr ""
+
+#: classes/views/elementor/class-widget.php:266
+msgid "Icon Color"
+msgstr ""
+
+#: classes/views/elementor/class-widget.php:356
 msgid ""
 "There is nothing to display with the current settings. Review components "
 "show the data of the current review, unless a review is selected."
@@ -835,12 +865,6 @@ msgstr ""
 
 #: classes/views/widgets/class-filter.php:19
 msgid "Displays a filter widget for use in review archives."
-msgstr ""
-
-#: classes/views/widgets/class-filter.php:24
-#: classes/views/widgets/class-prices.php:33
-#: classes/views/widgets/class-similar.php:30
-msgid "Title"
 msgstr ""
 
 #: classes/views/widgets/class-filter.php:29
@@ -895,11 +919,11 @@ msgstr ""
 msgid "Label for Filter Button"
 msgstr ""
 
-#: classes/views/widgets/class-filter.php:138
+#: classes/views/widgets/class-filter.php:150
 msgid "Select a term"
 msgstr ""
 
-#: classes/views/widgets/class-filter.php:148
+#: classes/views/widgets/class-filter.php:160
 msgid "Only Display in Following Category"
 msgstr ""
 
@@ -1004,8 +1028,8 @@ msgstr ""
 msgid "Display the best price."
 msgstr ""
 
-#: config/customizer.php:80 functions/utilities.php:414
-#: functions/utilities.php:440
+#: config/customizer.php:80 functions/utilities.php:415
+#: functions/utilities.php:441
 msgid "View"
 msgstr ""
 
@@ -1025,7 +1049,7 @@ msgstr ""
 msgid "Disable the review summary at the beginning of the content."
 msgstr ""
 
-#: config/customizer.php:117 config/meta.php:175 functions/utilities.php:416
+#: config/customizer.php:117 config/meta.php:175 functions/utilities.php:417
 msgid "Advantages"
 msgstr ""
 
@@ -1033,7 +1057,7 @@ msgstr ""
 msgid "What would the title above the advantages in the review summary?"
 msgstr ""
 
-#: config/customizer.php:125 config/meta.php:191 functions/utilities.php:417
+#: config/customizer.php:125 config/meta.php:191 functions/utilities.php:418
 msgid "Disadvantages"
 msgstr ""
 
@@ -1118,7 +1142,7 @@ msgstr ""
 msgid "Enable section with Similar Reviews."
 msgstr ""
 
-#: config/customizer.php:283 functions/utilities.php:432
+#: config/customizer.php:283 functions/utilities.php:433
 msgid "Similar"
 msgstr ""
 
@@ -1212,7 +1236,7 @@ msgid ""
 "criteria if added."
 msgstr ""
 
-#: config/customizer.php:436 functions/utilities.php:448
+#: config/customizer.php:436 functions/utilities.php:449
 msgid "Average Visitor Rating"
 msgstr ""
 
@@ -1351,29 +1375,29 @@ msgstr ""
 msgid "Alters the icon color in front of disadvantages."
 msgstr ""
 
-#: config/general.php:62
+#: config/general.php:39
 msgctxt "Reviews Slug"
 msgid "reviews"
 msgstr ""
 
-#: config/general.php:72
+#: config/general.php:47
 msgid "Categories"
 msgstr ""
 
-#: config/general.php:80
+#: config/general.php:54
 msgctxt "Reviews Category Slug"
 msgid "reviews/category"
 msgstr ""
 
-#: config/general.php:93
+#: config/general.php:64
 msgid "Tags"
 msgstr ""
 
-#: config/general.php:94
+#: config/general.php:65
 msgid "tag"
 msgstr ""
 
-#: config/general.php:100
+#: config/general.php:71
 msgctxt "Reviews Tag Slug"
 msgid "reviews/tag"
 msgstr ""
@@ -2046,51 +2070,51 @@ msgstr ""
 msgid "Repeatable?"
 msgstr ""
 
-#: functions/utilities.php:226
+#: functions/utilities.php:215
 msgid "Date (New-Old)"
 msgstr ""
 
-#: functions/utilities.php:227
+#: functions/utilities.php:216
 msgid "Date (Old-New)"
 msgstr ""
 
-#: functions/utilities.php:231
+#: functions/utilities.php:220
 msgid "Price (High-Low)"
 msgstr ""
 
-#: functions/utilities.php:232
+#: functions/utilities.php:221
 msgid "Price (Low-High)"
 msgstr ""
 
-#: functions/utilities.php:233
+#: functions/utilities.php:222
 msgid "Rating (High-Low)"
 msgstr ""
 
-#: functions/utilities.php:234
+#: functions/utilities.php:223
 msgid "Rating (Low-High)"
 msgstr ""
 
-#: functions/utilities.php:235
+#: functions/utilities.php:224
 msgid "Title (A-Z)"
 msgstr ""
 
-#: functions/utilities.php:236
+#: functions/utilities.php:225
 msgid "Title (Z-A)"
 msgstr ""
 
-#: functions/utilities.php:237
+#: functions/utilities.php:226
 msgid "Value (High-Low)"
 msgstr ""
 
-#: functions/utilities.php:238
+#: functions/utilities.php:227
 msgid "Value (Low-High)"
 msgstr ""
 
-#: functions/utilities.php:247
+#: functions/utilities.php:235
 msgid "Visitors Rating (High-Low)"
 msgstr ""
 
-#: functions/utilities.php:248
+#: functions/utilities.php:236
 msgid "Visitors Rating (Low-High)"
 msgstr ""
 
@@ -2137,82 +2161,81 @@ msgstr ""
 msgid "Placeholder"
 msgstr ""
 
-#: assets/scripts/blocks/prices/edit.tsx:32
+#: assets/scripts/blocks/prices/edit.tsx:33
 msgid "Prices Settings"
 msgstr ""
 
-#: assets/scripts/blocks/prices/edit.tsx:34
-#: assets/scripts/blocks/rating/edit.tsx:56
-#: assets/scripts/blocks/summary/edit.tsx:33
-msgid "Review ID"
-msgstr ""
-
-#: assets/scripts/blocks/prices/edit.tsx:35
-#: assets/scripts/blocks/rating/edit.tsx:57
-#: assets/scripts/blocks/summary/edit.tsx:34
-msgid "Leave empty or 0 to use the current review."
-msgstr ""
-
-#: assets/scripts/blocks/rating/edit.tsx:54
+#: assets/scripts/blocks/rating/edit.tsx:49
 msgid "Rating Settings"
 msgstr ""
 
-#: assets/scripts/blocks/reviews/edit.tsx:56
-msgid "Number of Reviews"
+#: assets/scripts/blocks/reviews/edit.tsx:57
+msgid "Use the Current Query"
+msgstr ""
+
+#: assets/scripts/blocks/reviews/edit.tsx:58
+msgid ""
+"Displays the reviews of the current archive, such as a review category, with "
+"its pagination. Used by the archive templates of the site editor. The other "
+"query settings are used where there is no archive, such as in this preview."
 msgstr ""
 
 #: assets/scripts/blocks/reviews/edit.tsx:63
+msgid "Number of Reviews"
+msgstr ""
+
+#: assets/scripts/blocks/reviews/edit.tsx:70
 msgid "Offset"
 msgstr ""
 
-#: assets/scripts/blocks/reviews/edit.tsx:64
+#: assets/scripts/blocks/reviews/edit.tsx:71
 msgid "The number of reviews skipped at the beginning of the list."
 msgstr ""
 
-#: assets/scripts/blocks/reviews/edit.tsx:71
+#: assets/scripts/blocks/reviews/edit.tsx:78
 msgid "Ordering"
 msgstr ""
 
-#: assets/scripts/blocks/reviews/edit.tsx:91
+#: assets/scripts/blocks/reviews/edit.tsx:98
 msgid "Include Reviews"
 msgstr ""
 
-#: assets/scripts/blocks/reviews/edit.tsx:98
+#: assets/scripts/blocks/reviews/edit.tsx:105
 msgid "Exclude Reviews"
 msgstr ""
 
-#: assets/scripts/blocks/reviews/edit.tsx:124
+#: assets/scripts/blocks/reviews/edit.tsx:131
 msgid "Title Tag"
 msgstr ""
 
-#: assets/scripts/blocks/reviews/edit.tsx:130
+#: assets/scripts/blocks/reviews/edit.tsx:137
 msgid "Minimum Height in Pixels"
 msgstr ""
 
-#: assets/scripts/blocks/reviews/edit.tsx:131
+#: assets/scripts/blocks/reviews/edit.tsx:138
 msgid "Set to 0 for no minimum height."
 msgstr ""
 
-#: assets/scripts/blocks/reviews/edit.tsx:139
+#: assets/scripts/blocks/reviews/edit.tsx:146
 msgid "A Reviews Filter block with the same Target ID filters these reviews."
 msgstr ""
 
-#: assets/scripts/blocks/reviews/edit.tsx:147
+#: assets/scripts/blocks/reviews/edit.tsx:154
 msgid "Button linking to the review. Leave empty to hide the button."
 msgstr ""
 
-#: assets/scripts/blocks/reviews/edit.tsx:164
+#: assets/scripts/blocks/reviews/edit.tsx:171
 msgid "Button linking to the first supplier. Leave empty to hide the button."
 msgstr ""
 
-#: assets/scripts/blocks/reviews/edit.tsx:198
+#: assets/scripts/blocks/reviews/edit.tsx:205
 msgid "Image Size"
 msgstr ""
 
-#: assets/scripts/blocks/reviews/edit.tsx:224
+#: assets/scripts/blocks/reviews/edit.tsx:231
 msgid "No reviews match the current settings."
 msgstr ""
 
-#: assets/scripts/blocks/summary/edit.tsx:31
+#: assets/scripts/blocks/summary/edit.tsx:32
 msgid "Summary Settings"
 msgstr ""

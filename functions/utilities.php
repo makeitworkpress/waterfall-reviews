@@ -468,6 +468,12 @@ function wfr_get_layout_defaults( $key = '' ) {
  * @return array The layout values including the defaults
  */
 function wfr_parse_layout( $layout ) {
+
+    // Block themes, such as Waterfall with its block theme enabled, don't use the customizer. Its saved settings are kept for when it is used again.
+    if( wp_is_block_theme() ) {
+        $layout = [];
+    }
+
     return ( is_array($layout) ? $layout : [] ) + wfr_get_layout_defaults();
 }
 

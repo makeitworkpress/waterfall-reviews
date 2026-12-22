@@ -68,12 +68,12 @@ class Single_Reviews extends Base {
     }
 
     /**
-     * Describes the page of a review as an Article, if the Article scheme is selected. The review itself, with the reviewed
-     * item, its ratings and prices, is described as JSON-LD by Views\Schema. The microdata of the theme only describes the page,
-     * so the other schemes, which are the type of the reviewed item, keep the default of the theme.
+     * Describes the page of a review as an Article, if the Article scheme is selected. The theme uses the type in this value for the
+     * structured data (JSON-LD) of the page. The review itself, with the reviewed item, its ratings and prices, is described by
+     * Views\Schema, so the other schemes, which are the type of the reviewed item, keep the default of the theme.
      *
-     * @param   string  $schema The microdata attributes of the page
-     * @return  string  $schema The altered microdata attributes
+     * @param   string  $schema The (former microdata) attributes of the page
+     * @return  string  $schema The altered attributes
      */
     public function article_schema($schema) {
 
@@ -408,7 +408,7 @@ class Single_Reviews extends Base {
                 'content_atoms'  => [],
                 'grid'          => $this->layout['reviews_similar_grid'],
                 'header_atoms'   => [
-                    'title'     => ['atom' => 'title', 'properties' => ['attributes' => ['itemprop' => 'name headline', 'class' => 'entry-title'], 'tag' => 'h3', 'link' => 'post']]     
+                    'title'     => ['atom' => 'title', 'properties' => ['attributes' => ['class' => 'entry-title'], 'tag' => 'h3', 'link' => 'post']]     
                 ],                
                 'image'         => [ 
                     'enlarge'   => $this->layout['reviews_similar_image_enlarge'],

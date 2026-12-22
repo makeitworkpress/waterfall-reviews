@@ -9,6 +9,7 @@ const { InspectorControls } = wp.blockEditor;
 const { PanelBody, RangeControl, SelectControl, TextControl, ToggleControl } = wp.components;
 
 interface ReviewsAttributes {
+    inherit: boolean;
     number: number;
     offset: number;
     sort: string;
@@ -44,7 +45,7 @@ const TITLE_TAGS = ['h2', 'h3', 'h4', 'h5'].map((tag) => ({ value: tag, label: t
 
 export default function Edit({ attributes, setAttributes }: EditProps) {
     const {
-        number, offset, sort, categories, tags, include, exclude, pagination, view, grid, title, height, target,
+        inherit, number, offset, sort, categories, tags, include, exclude, pagination, view, grid, title, height, target,
         button, excerpt, price, price_button, rating, summary, image, featured, image_enlarge, image_float, image_size,
     } = attributes;
 
@@ -52,6 +53,12 @@ export default function Edit({ attributes, setAttributes }: EditProps) {
         <BlockWrapper>
             <InspectorControls>
                 <PanelBody title={__('Query', 'wfr')} initialOpen={true}>
+                    <ToggleControl
+                        label={__('Use the Current Query', 'wfr')}
+                        help={__('Displays the reviews of the current archive, such as a review category, with its pagination. Used by the archive templates of the site editor. The other query settings are used where there is no archive, such as in this preview.', 'wfr')}
+                        checked={inherit}
+                        onChange={(value: boolean) => setAttributes({ inherit: value })}
+                    />
                     <RangeControl
                         label={__('Number of Reviews', 'wfr')}
                         value={number}
